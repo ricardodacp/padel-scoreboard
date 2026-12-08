@@ -7,6 +7,10 @@ updates:
       interval: weekly
     commit-message:
       prefix: ci
+    ignore:
+      # v6 moves caching to a non-open-source component under Gradle's Terms of Use.
+      - dependency-name: "gradle/actions*"
+        update-types: ["version-update:semver-major"]
     groups:
       actions:
         patterns: ["*"]
@@ -17,6 +21,10 @@ updates:
       interval: weekly
     commit-message:
       prefix: build
+    ignore:
+      # AGP majors need a Gradle upgrade and device testing; migrate deliberately.
+      - dependency-name: "com.android.application"
+        update-types: ["version-update:semver-major"]
     groups:
       gradle:
         update-types: [minor, patch]
