@@ -1,0 +1,7 @@
+<resources>
+    <color name="court">#FF0A2266</color>
+    <color name="court_dark">#FF061646</color>
+    <color name="court_blue">#FF1C4FD4</color>
+    <color name="ball">#FFE2F43C</color>
+    <color name="ic_launcher_background">#FF264CB5</color>
+</resources>

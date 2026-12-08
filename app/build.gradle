@@ -1,0 +1,36 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Single source of truth for the app version, bumped by release-please.
+def appVersion = '1.0.0' // x-release-please-version
+// Android needs an ever-increasing integer: MAJOR * 10000 + MINOR * 100 + PATCH.
+// Releases before 1.0.0 used versionCode <= 45, so 1.0.0 (10000) upgrades them in place.
+def versionParts = appVersion.tokenize('.-')
+def appVersionCode = versionParts[0].toInteger() * 10000 +
+        versionParts[1].toInteger() * 100 +
+        versionParts[2].toInteger()
+
+android {
+    namespace 'pt.padel.marcador'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'pt.padel.marcador'
+        minSdk 26
+        targetSdk 35
+        versionCode appVersionCode
+        versionName appVersion
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

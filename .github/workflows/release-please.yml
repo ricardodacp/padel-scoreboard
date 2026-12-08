@@ -1,0 +1,29 @@
+# Keeps a release PR open with the next version (from Conventional Commits) and the
+# generated CHANGELOG.md. Merging it creates a *draft* GitHub Release and its vX.Y.Z tag.
+# The signed APK is then attached and the release published locally with
+# scripts/publish-release.sh, because the signing key never leaves the maintainer's machine.
+#
+# Optional: add a fine-grained token as the RELEASE_PLEASE_TOKEN secret (contents and pull
+# requests: read/write) so that CI also runs on release PRs.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  release-please:
+    name: release-please
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

@@ -1,0 +1,6 @@
+/build/
+/vendor/
+/*.bin
+/*.ft
+/*.fw
+/*.res

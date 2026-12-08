@@ -1,0 +1,41 @@
+name: Bug report
+description: Report a problem with Padel Scoreboard.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use fictional player and team names. Redact match history, network addresses, pairing links, codes, and broadcast actions from screenshots and logs.
+
+        For a vulnerability, use [private vulnerability reporting](https://github.com/ricardodacp/padel-scoreboard/security/advisories/new).
+  - type: input
+    id: app_version
+    attributes:
+      label: App version
+      description: Open Settings in Padel Scoreboard and scroll to the version number.
+    validations:
+      required: true
+  - type: input
+    id: android_version
+    attributes:
+      label: Android version
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: For a remote problem, include the type of remote you used.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true

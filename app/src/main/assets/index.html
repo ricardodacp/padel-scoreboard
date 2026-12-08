@@ -1,0 +1,2052 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Marcador de padel</title>
+<style>
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:800;font-display:swap;src:url(fonts/barlow-condensed-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:500;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:700;font-display:swap;src:url(fonts/barlow-latin-700-normal.woff2) format("woff2")}
+</style>
+<style>
+/* VOICE: Fast-paced, sporty, and readable from two metres away with a racket in hand.
+   IDEA: An overhead view of the court, with a net separating the two teams.
+   VISUALS: Two halves of a court with service lines and large score digits.
+   COLOUR AND TYPE: Blue and green turf, white lines, ball yellow, and Barlow Condensed.
+   LAYOUT: Stack the halves in portrait and place them side by side in landscape. Keep controls at the bottom. */
+:root{color-scheme:light dark;--bg:#0a2266;--a:#1c4fd4;--b:#0d7f62;--ball:#e2f43c;--line:rgba(255,255,255,.9);--soft:rgba(255,255,255,.14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--bg:#061646;--a:#1843b8;--b:#0a6b53}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:#fff;font:16px/1.4 Barlow,system-ui,sans-serif;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px}
+h1{margin:0;font:800 24px/1 "Barlow Condensed",sans-serif;letter-spacing:.01em}
+.pill{flex:1;font-weight:600;font-size:14px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon{width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:var(--soft);display:grid;place-items:center}
+.cwrap{flex:1;min-height:0;margin:0 8px;display:grid;place-items:center;container-type:size}
+.court{position:relative;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);width:100cqw;height:100cqh;border:3px solid var(--line);border-radius:4px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.net{position:absolute;z-index:2;left:0;right:0;top:50%;height:10px;transform:translateY(-50%);pointer-events:none;background:repeating-linear-gradient(90deg,rgba(255,255,255,.75) 0 2px,transparent 2px 6px),#08173f;border-block:2px solid #fff}
+.team{position:relative;border:0;padding:12px 16px;display:grid;grid-template-rows:1fr auto;text-align:left;overflow:hidden;transition:filter .12s}
+.team.a{background:var(--a)}.team.b{background:var(--b)}
+.court.swap #t1{order:-1}.court.swap #t0{order:1}
+.team:active{filter:brightness(1.15)}
+.team>span{position:relative;z-index:2}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.nm{display:flex;align-items:center;gap:8px;font:700 22px/1.1 Barlow,sans-serif;overflow:hidden}
+.nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ball{flex:none;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fbffc4,var(--ball) 45%,#a9b81f);box-shadow:0 2px 4px rgba(0,0,0,.35);opacity:0;transform:scale(.4);transition:.2s}
+.serve .ball{opacity:1;transform:none}
+.team:not(.serve) .ball{display:none}
+/* Place each team's names at the outer edge, away from the games panel. In portrait, that means the top and bottom of the screen. */
+.team.first{grid-template-rows:auto 1fr}
+.team.second .top{order:1;align-self:end}
+body .team .pts.gold{color:#f5c542}
+.pts{align-self:center;justify-self:center;font:800 clamp(84px,21vh,210px)/1 "Barlow Condensed",sans-serif;letter-spacing:-.02em;text-shadow:0 4px 0 rgba(0,0,0,.18)}
+.pts.bump{animation:bump .25s}
+@keyframes bump{50%{scale:1.08}}
+/* Position the games panel at the centre, over the net. */
+.mid{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);background:#08173f;border:2px solid rgba(255,255,255,.85);border-radius:14px;padding:6px 14px 8px;text-align:center;pointer-events:none;min-width:116px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.mid .ml{font:700 11px/1 Barlow,sans-serif;letter-spacing:.14em;opacity:.7;text-transform:uppercase}
+.mid .mg{display:flex;align-items:center;justify-content:center;gap:14px;font:800 40px/1 "Barlow Condensed",sans-serif}
+.mid .mg i{width:2px;height:.65em;background:rgba(255,255,255,.4)}
+.mid .ms{font:600 13px/1.2 Barlow,sans-serif;opacity:.75;margin-top:2px;white-space:nowrap}
+.mid .ms:empty{display:none}
+.mid sup{font-size:.7em}
+footer{padding:8px 12px 12px;display:grid;gap:8px}
+.note{margin:0;min-height:30px;text-align:center;font-weight:700;color:#0a2266;background:var(--ball);border-radius:10px;padding:4px 10px;font-size:16px}
+.note:empty{background:none}
+.info{margin:0;display:flex;justify-content:space-between;gap:10px;font-weight:600;font-size:15px}
+.info #call{font:800 20px/1.2 "Barlow Condensed";white-space:nowrap}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ctl .btn{padding:0 6px;text-align:center;line-height:1.1}
+.btn{min-height:52px;padding:0 16px;border-radius:14px;border:1px solid rgba(255,255,255,.16);border-bottom:3px solid rgba(3,12,40,.55);background:#1d43a6;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .06s,border-bottom-width .06s}
+.btn:active:not(:disabled){transform:translateY(2px);border-bottom-width:1px;margin-bottom:2px}
+.btn.pri{background:var(--ball);color:#0a2266;border-color:var(--ball);border-bottom-color:#93a313}
+.btn.danger{background:#e23d55;color:#fff;border-color:#e23d55;border-bottom-color:#8f1d2e}
+.btn.ghost{background:none;border-color:rgba(255,255,255,.24);border-bottom-width:1px}
+.btn:disabled{opacity:.4}
+.sheet{position:fixed;inset:0;z-index:8;background:rgba(3,10,35,.6);display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.card{width:min(520px,100%);max-height:92dvh;overflow:auto;background:#0f2a78;border-radius:24px 24px 0 0;border-top:1px solid rgba(255,255,255,.14);padding:20px 18px calc(20px + env(safe-area-inset-bottom));display:grid;gap:14px;user-select:text;-webkit-user-select:text}
+.card h2{margin:0;font:800 28px/1 "Barlow Condensed"}
+.card label{display:grid;gap:4px;font-weight:600;font-size:14px}
+.card input[type=text]{font:600 16px Barlow;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.25);color:#fff}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}
+legend{font-weight:600;font-size:14px;padding:0;margin-bottom:6px}
+/* Highlight the selected option in ball yellow. */
+.seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(3,12,40,.5)}
+.seg button{flex:1 1 0;min-width:0;min-height:44px;padding:6px 8px;border:0;border-radius:10px;background:none;color:rgba(255,255,255,.8);font:600 15px/1.15 Barlow,sans-serif;text-align:center}
+.seg button:active{background:rgba(255,255,255,.1)}
+.seg button[aria-pressed=true]{background:var(--ball);color:#0a2266;font-weight:700;box-shadow:0 2px 0 #93a313}
+.chk{display:flex!important;grid-template-columns:none;align-items:center;gap:10px!important;min-height:44px}
+.chk input{width:22px;height:22px;accent-color:var(--ball)}
+.hint{margin:0;font-size:14px;opacity:.8}
+.netaddr{margin:0;white-space:pre-line;font:600 16px Barlow,sans-serif;word-break:break-all;user-select:text;-webkit-user-select:text}
+.howto{font-size:14px}
+.howto summary{cursor:pointer;font-weight:600;padding:6px 0}
+.howto ol{margin:4px 0 0;padding-left:20px;opacity:.85}
+.howto li{margin:4px 0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row[hidden]{display:none}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.row3 .btn{padding:0 6px;text-align:center;line-height:1.1}
+.win{text-align:center;border-radius:24px;border:1px solid rgba(255,255,255,.14);margin:auto 16px;align-self:center;width:min(440px,calc(100% - 32px))}
+.win .big{margin:0;font:800 32px/1.05 "Barlow Condensed";color:#fff;text-wrap:balance}
+#winbox .big{font-size:48px;color:var(--ball)}
+.sheet>.card:not(.win)::before{content:"";justify-self:center;width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.3);margin:-8px 0 -2px}
+.sheet{animation:fadein .18s}
+.sheet>.card{animation:sheetup .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes fadein{from{opacity:0}}
+@keyframes sheetup{from{transform:translateY(40px);opacity:.4}}
+@media (prefers-reduced-motion:reduce){.sheet,.sheet>.card{animation:none}}
+.chip{min-height:44px}
+.win #ws{margin:0;font:700 26px/1.2 "Barlow Condensed"}
+@media (orientation:landscape) and (min-width:640px){
+  .court{grid-template-rows:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .net{left:50%;right:auto;top:0;bottom:0;height:auto;width:10px;transform:translateX(-50%);background:repeating-linear-gradient(0deg,rgba(255,255,255,.75) 0 2px,transparent 2px 6px),#08173f;border-block:0;border-inline:2px solid #fff}
+  .pts{font-size:clamp(84px,30vh,220px)}
+  .mid{top:auto;bottom:10px;transform:translateX(-50%)}
+  /* Anchor names to the bottom outer edge. The games panel sits at the bottom by the net. */
+  .team.first{grid-template-rows:1fr auto}
+  .team .top{order:1;align-self:end;max-width:calc(100% - 110px)}
+  .team.second .top{justify-self:end}
+}
+/* Full-screen scoreboard with large score digits. */
+/* Keep Undo and Pause in one corner during play. The pause screen holds the other controls. */
+header .icon,.ctl{display:none}
+footer{padding-bottom:8px}
+.note.tap{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+body.big header,body.big .info,body.big .ctl{display:none}
+body.big .cwrap{margin:4px 70px 4px 4px}
+body.big footer{padding:4px 6px 6px}
+body.big .note:empty{display:none}
+body.big .team{padding:8px 14px}
+body.big .pts{font-size:min(60vh,40vw)}
+body.big .nm{font-size:clamp(22px,7vh,36px)}
+body.big .ball{width:clamp(18px,6vh,30px);height:clamp(18px,6vh,30px)}
+body.big .mid{padding:8px 18px 10px}
+body.big .mid .mg{font-size:clamp(40px,13vh,76px)}
+body.big .mid .ml{font-size:clamp(11px,2.6vh,15px)}
+body.big .mid .ms{font-size:clamp(13px,3.4vh,18px)}
+/* Show the score in large white digits on black for two seconds so it can be read from a distance. */
+.flash{position:fixed;inset:0;z-index:9;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.flash[hidden]{display:none}
+.flash .fs{display:flex;align-items:center;justify-content:center;gap:.12em;font:800 100px/.82 "Barlow Condensed",sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.flash .fs i{font-style:normal;font-size:.4em;opacity:.8}
+@media (orientation:portrait){.flash .fs{flex-direction:column;gap:.06em}.flash .fs i{display:none}}
+.srvmap{position:absolute;z-index:1;inset:0;width:100%;height:100%;pointer-events:none}
+.srvmap[hidden]{display:none}
+/* Use magenta for the service box so it stands out from the court and scoreboard colours. */
+#srvbox{fill:rgba(255,47,180,.55);stroke:#ff2fb4;stroke-width:4px}
+/* Before the first point, use the centre control to swap sides and the button in each half to choose who serves. */
+.pick{position:absolute;z-index:3;inset:0;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);text-align:center;background:rgba(3,10,35,.6)}
+.pick[hidden]{display:none}
+.court.picking .pts,.court.picking .top{visibility:hidden}
+.mid[hidden]{display:none!important}
+.pick.swap #pkh1{order:-1}
+.pkh{display:grid;place-content:center;justify-items:center;gap:12px;padding:44px 16px 16px;min-width:0}
+.pkn{max-width:100%;font:800 clamp(24px,6vh,44px)/1.05 "Barlow Condensed",sans-serif;overflow-wrap:anywhere;text-shadow:0 3px 0 rgba(0,0,0,.3)}
+.pkh .btn{min-width:150px;min-height:56px;font:800 22px/1 "Barlow Condensed",sans-serif}
+.pkh .btn .ball{opacity:1;transform:none;display:block}
+.pkt{position:absolute;z-index:1;top:10px;left:50%;transform:translateX(-50%);margin:0;padding:6px 14px;border-radius:999px;background:#08173f;border:2px solid rgba(255,255,255,.85);font:800 clamp(17px,3.6vh,24px)/1.1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.pick .hint{position:absolute;bottom:8px;left:0;right:0;margin:0;font:600 13px Barlow,sans-serif;opacity:.75}
+.pksw{position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;min-height:52px;padding:0 18px;border-radius:26px;border:0;border-bottom:4px solid #93a313;background:var(--ball);color:#0a2266;font:800 20px/1 "Barlow Condensed",sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.4);transition:transform .06s}
+.pksw:active{transform:translate(-50%,-50%) translateY(3px);border-bottom-width:1px}
+.pksw svg{width:22px;height:22px}
+.pick.flip .pkh{animation:pkflip .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes pkflip{from{opacity:0;transform:scale(.9)}}
+@media (prefers-reduced-motion:reduce){.pick.flip .pkh{animation:none}}
+@media (orientation:landscape) and (min-width:640px){
+  .pick{grid-template-rows:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .pkh{padding:56px 24px 34px}
+}
+.hlist{display:grid;gap:10px}
+.hlist .empty{opacity:.75;margin:0}
+.row.pl input{min-width:0;font:600 15px Barlow;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.2);color:#fff}
+/* Tap a saved player to select them. */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips:empty{display:none}
+.chip{min-height:40px;padding:0 12px;border-radius:20px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;font:600 15px Barlow,sans-serif;display:inline-flex;align-items:center;gap:8px}
+.chip.me{border-color:var(--ball)}
+.chip .x{font-size:18px;opacity:.7;margin-right:-4px}
+.mbody{display:grid;gap:12px}
+.mbody .mp{margin:0;font-size:14px;opacity:.85}
+.mbody h3{margin:4px 0 0;font:800 20px/1 "Barlow Condensed"}
+.gl{display:grid;gap:6px}
+.gr{display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 10px;align-items:baseline;background:rgba(0,0,0,.2);border-radius:10px;padding:8px 10px}
+.gr .gs{font:800 22px/1 "Barlow Condensed";grid-row:span 2}
+.gr .gw{font-weight:700}
+.gr .gw small{font-weight:500;opacity:.75;margin-left:6px}
+.gr .gp{font-size:13px;opacity:.85;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.gr.now{border:1px dashed rgba(226,244,60,.7)}
+@media (orientation:landscape) and (min-width:640px){
+  #matchsheet{justify-content:flex-end;align-items:stretch}
+  #matchsheet .card{width:min(440px,48vw);max-height:none;height:100%;border-radius:20px 0 0 20px;padding-right:calc(18px + env(safe-area-inset-right))}
+}
+#matchsheet .card{align-content:start}
+.btn[hidden]{display:none}.row>[hidden]+.btn{grid-column:1/-1}
+/* High contrast is the default match view, with a black background and large white digits.
+   The colour view is available in settings. */
+body.hc{--a:#000;--b:#000;--bg:#000;background:#000}
+body.hc .court{border:0;box-shadow:none;border-radius:0}
+body.hc .net{background:#fff;border:0}
+body.hc .net{height:4px}
+@media (orientation:landscape) and (min-width:640px){body.hc .net{height:auto;width:4px}}
+body.hc .team:active{filter:none;background:#1a1a1a}
+body.hc .team>.top{z-index:4}
+body.hc .nm{position:relative;background:rgba(0,0,0,.78);border-radius:10px;padding:2px 10px 2px 8px;margin:-2px 0 0 -8px}
+body.hc .team{padding:8px 14px}
+body.hc .pts{font-weight:700;position:absolute;transform-origin:50% 50%;z-index:2;left:0;top:0;line-height:1;text-shadow:none;color:#fff;white-space:nowrap;letter-spacing:0;pointer-events:none}
+body.hc #srvbox{fill:rgba(255,47,180,.4)}
+body.hc .mid{background:#000;border-color:#fff}
+/* In landscape, keep the games panel low and flush with the bottom edge to leave room for the digits. */
+@media (orientation:landscape) and (min-width:640px){
+  body.hc .mid{bottom:0;border-bottom:0;border-radius:12px 12px 0 0;box-shadow:none;display:flex;align-items:center;gap:12px;padding:3px 14px 2px!important;min-width:0;white-space:nowrap}
+  body.hc .mid .mg{font-size:34px!important;gap:10px}
+  body.hc .mid .ml,body.hc .mid .ms{font-size:13px!important;margin:0}
+  body.hc .team .top{max-width:calc(100% - 80px)}
+}
+
+body.big .cwrap{margin:0}
+body.big .court{border-radius:0}
+@media (prefers-reduced-motion:reduce){.pts.bump{animation:none}.ball{transition:none}}
+
+/* ===== Home screen: a padel court under floodlights =====
+   Show the court in perspective and drop a bouncing ball onto it. */
+.home{position:fixed;inset:0;z-index:6;overflow:hidden;color:#fff;
+  background:radial-gradient(60% 45% at 8% -8%,rgba(255,250,215,.34),transparent 70%),radial-gradient(60% 45% at 92% -8%,rgba(255,250,215,.34),transparent 70%),linear-gradient(#0b2a7d,#06163f 62%,#040f2e)}
+.home[hidden],.page[hidden]{display:none}
+.hbg{position:absolute;inset:0;pointer-events:none}
+.stage{position:absolute;left:50%;bottom:38vh;width:min(78vw,420px);aspect-ratio:1/2;transform:translateX(-50%) perspective(900px) rotateX(58deg);transform-origin:50% 100%;transform-style:preserve-3d}
+.floor{position:absolute;inset:0;transform-style:preserve-3d;border:3px solid rgba(255,255,255,.92);border-radius:2px;
+  background:repeating-linear-gradient(180deg,#1d50d6 0 8.33%,#1a48c4 8.33% 16.66%);box-shadow:0 0 0 14px rgba(9,40,120,.85),0 0 90px 30px rgba(28,79,212,.35)}
+.ln{position:absolute;background:rgba(255,255,255,.92)}
+.sl{left:0;right:0;height:3px}.sl.a{top:15.25%}.sl.b{top:84.75%}
+.cl{left:calc(50% - 1.5px);width:3px}.cl.a{top:15.25%;height:34.75%}.cl.b{top:50%;height:34.75%}
+.wall{position:absolute;left:-3px;right:-3px;top:-3px;height:20%;transform-origin:50% 0;transform:rotateX(90deg);
+  background:linear-gradient(180deg,rgba(180,220,255,.08),rgba(180,220,255,.2));border:2px solid rgba(220,240,255,.55);border-bottom:0}
+.netw{position:absolute;left:-6%;right:-6%;top:50%;height:6%;transform-origin:50% 0;transform:rotateX(90deg);border-top:3px solid #fff;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 1.5px,transparent 1.5px 7px),repeating-linear-gradient(0deg,rgba(255,255,255,.45) 0 1.5px,transparent 1.5px 7px),rgba(4,15,46,.55)}
+/* Drop the ball and let it bounce once when the app opens. */
+.hball{position:absolute;left:63%;top:66%;width:7%;aspect-ratio:1;transform-style:preserve-3d;transform:rotateX(-90deg) translateY(-50%)}
+.hball b{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fbffc8,#e2f43c 45%,#9fb01a);box-shadow:inset -3px -4px 6px rgba(0,0,0,.25)}
+.hball b::after{content:"";position:absolute;inset:14%;border-radius:50%;border:2px solid rgba(255,255,255,.75);border-color:rgba(255,255,255,.75) transparent}
+.hshadow{position:absolute;left:62.5%;top:68%;width:8%;height:3%;border-radius:50%;background:rgba(0,10,40,.55);filter:blur(2px)}
+@media (prefers-reduced-motion:no-preference){
+  .home.drop .hball b{animation:drop 1.15s cubic-bezier(.3,0,.7,1) both}
+  .home.drop .hshadow{animation:shade 1.15s cubic-bezier(.3,0,.7,1) both}
+}
+@keyframes drop{0%{transform:translateY(-900%)}45%{transform:translateY(0);animation-timing-function:cubic-bezier(.2,.6,.4,1)}68%{transform:translateY(-160%);animation-timing-function:cubic-bezier(.6,0,.8,.4)}84%{transform:translateY(0)}92%{transform:translateY(-35%)}100%{transform:translateY(0)}}
+@keyframes shade{0%{opacity:0;transform:scale(.3)}45%{opacity:1;transform:none}68%{opacity:.5;transform:scale(.7)}84%,100%{opacity:1;transform:none}}
+.hwrap{position:relative;z-index:1;height:100%;overflow:auto;display:flex;flex-direction:column;gap:22px;
+  padding:calc(env(safe-area-inset-top) + 28px) calc(env(safe-area-inset-right) + 18px) calc(env(safe-area-inset-bottom) + 20px) calc(env(safe-area-inset-left) + 18px)}
+.hhead{display:grid;justify-items:center;gap:18px}
+.logo{margin:0;font:800 clamp(76px,24vw,128px)/.78 "Barlow Condensed",sans-serif;letter-spacing:-.035em;color:#fff;text-shadow:0 5px 0 #0a1f5c,0 14px 30px rgba(0,0,0,.35)}
+.pcard{display:flex;align-items:center;gap:12px;width:min(100%,360px);padding:8px 16px 8px 8px;border-radius:999px;background:rgba(6,22,63,.72);border:1px solid rgba(255,255,255,.18);cursor:text}
+.pcard:focus-within{border-color:var(--ball)}
+.pcard svg{flex:none;width:20px;height:20px;opacity:.6}
+.av{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--ball);color:#0a2266;font:800 26px/1 "Barlow Condensed"}
+.pcol{flex:1;display:grid;min-width:0}
+.pk{font-size:12px;font-weight:600;opacity:.7}
+.pcard input{min-width:0;border:0;background:none;color:#fff;font:700 20px/1.2 Barlow,sans-serif;padding:0;outline:none}
+.pcard input::placeholder{color:rgba(255,255,255,.45)}
+.hmenu{display:grid;gap:10px;width:min(100%,420px);margin:auto auto 0}
+/* Give the match buttons a solid edge and depress them when pressed. */
+.mi{display:flex;align-items:center;gap:14px;min-height:60px;padding:0 14px 0 16px;border-radius:16px;border:1px solid rgba(255,255,255,.14);border-bottom:4px solid #081c55;
+  background:#13348c;color:#fff;font:inherit;text-align:left;transition:transform .06s,border-bottom-width .06s}
+.mi:active{transform:translateY(3px);border-bottom-width:1px;margin-bottom:3px}
+.mi>svg{flex:none;width:26px;height:26px}
+.mi>svg:last-child{width:20px;height:20px;opacity:.55}
+.mi .mt{flex:1;font:700 23px/1 "Barlow Condensed",sans-serif;letter-spacing:.005em}
+.mi .md{font-size:14px;font-weight:600;opacity:.7;white-space:nowrap}
+.mi .md:empty{display:none}
+.playwrap{display:grid;gap:4px;margin:10px 0 0}
+.play{display:flex;align-items:center;gap:16px;min-height:84px;padding:0 20px;border-radius:22px;border:0;border-bottom:7px solid #93a313;background:var(--ball);color:#0a2266;text-align:left;
+  box-shadow:0 10px 28px rgba(226,244,60,.22);transition:transform .06s,border-bottom-width .06s}
+.play:active{transform:translateY(5px);border-bottom-width:2px;margin-bottom:5px}
+.play .pb{flex:none;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff,#f4ff9a 40%,#c8d82a);box-shadow:inset -3px -4px 6px rgba(0,0,0,.18),0 2px 0 #93a313;position:relative}
+.play .pb::after{content:"";position:absolute;inset:12%;border-radius:50%;border:2.5px solid #fff;border-color:#fff transparent;transform:rotate(-30deg)}
+.play .pt{display:grid;gap:2px;min-width:0}
+.play b{font:800 34px/1 "Barlow Condensed",sans-serif;letter-spacing:-.005em}
+.play small{font-size:14px;font-weight:600;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.play small:empty{display:none}
+.playend{justify-self:center;min-height:44px;padding:0 16px;border:0;background:none;color:#ffd2c2;font:600 15px Barlow,sans-serif;text-decoration:underline;text-underline-offset:3px}
+.playend[hidden]{display:none}
+@media (orientation:landscape) and (min-width:640px){
+  .hwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,420px);align-items:center;gap:20px 32px;padding-top:calc(env(safe-area-inset-top) + 16px);padding-bottom:calc(env(safe-area-inset-bottom) + 16px)}
+  .hhead{align-self:start;justify-items:start;padding-top:8px}
+  .logo{font-size:clamp(84px,24vh,150px)}
+  .hmenu{margin:0;gap:8px}
+  .mi{min-height:52px}
+  .play{min-height:70px}.play b{font-size:30px}.play .pb{width:40px;height:40px}
+  .playwrap{margin:4px 0 0}
+  .stage{left:24%;bottom:-4vh;width:min(38vw,330px);transform:translateX(-50%) perspective(800px) rotateX(68deg)}
+}
+/* ===== Secondary screens with a back button in the header ===== */
+.page{position:fixed;inset:0;z-index:7;display:flex;flex-direction:column;background:linear-gradient(#0b2263,#071a4d 70%);color:#fff;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.page:not([hidden]){animation:pin .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes pin{from{transform:translateX(28px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.page:not([hidden]){animation:none}}
+.pbar{flex:none;display:flex;align-items:center;gap:4px;min-height:64px;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.12);background:#0a1f5c}
+.pbar h2{margin:0;font:800 28px/1 "Barlow Condensed",sans-serif}
+.back{flex:none;width:48px;height:48px;border:0;border-radius:14px;background:none;color:#fff;display:grid;place-items:center}
+.back:active{background:rgba(255,255,255,.12)}
+.back svg{width:26px;height:26px}
+.pbody{flex:1;overflow:auto;width:100%;max-width:680px;margin:0 auto;display:grid;gap:22px;align-content:start;padding:18px 18px calc(28px + env(safe-area-inset-bottom));user-select:text;-webkit-user-select:text}
+.pbody input[type=text]{font:600 16px Barlow;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.25);color:#fff;min-width:0}
+.pbody fieldset{gap:8px}
+.pbody legend{font:700 20px/1.1 "Barlow Condensed",sans-serif;margin-bottom:8px}
+/* Group settings in lists, following native app conventions. */
+.grp{display:grid;gap:8px}
+.gh{margin:0 6px;font:700 20px/1.1 "Barlow Condensed",sans-serif;letter-spacing:.005em}
+.gc{background:#12307f;border:1px solid rgba(255,255,255,.08);border-radius:18px;overflow:hidden}
+.opt{display:grid;gap:10px;padding:14px 16px;margin:0}
+.opt+.opt{border-top:1px solid rgba(255,255,255,.09)}
+.ol{font-weight:600;font-size:16px;line-height:1.3}
+.ob{margin:0;font-size:15px;line-height:1.45;color:rgba(255,255,255,.88)}
+.of{margin:0;font-size:14px;line-height:1.4;color:rgba(255,255,255,.68)}
+.ob:empty,.of:empty{display:none}
+.opt .row{margin-top:2px;grid-template-columns:1fr auto}
+.opt .row .btn{white-space:nowrap}
+#opprow{grid-template-columns:1fr}
+@media (orientation:landscape) and (min-width:640px){
+  .pbody{max-width:780px}
+  .opt:has(>.ol+.seg){grid-template-columns:minmax(150px,230px) minmax(0,1fr);align-items:center;column-gap:18px}
+  .opt:has(>.ol+.seg)>.of{grid-column:2}
+}
+.ver{margin:4px 6px 0;font-size:13px;color:rgba(255,255,255,.5)}
+.ver:empty{display:none}
+/* Toggle switch. */
+.swr{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;cursor:pointer}
+.swr:active{background:rgba(255,255,255,.05)}
+.sw{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:52px;height:32px;margin:0;border-radius:16px;border:1px solid rgba(255,255,255,.28);background:rgba(3,12,40,.55);transition:background .15s,border-color .15s;cursor:pointer}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.45);transition:transform .15s}
+.sw:checked{background:var(--ball);border-color:var(--ball)}
+.sw:checked::after{transform:translateX(20px);background:#0a2266}
+@media (prefers-reduced-motion:reduce){.sw,.sw::after{transition:none}}
+/* Expandable help. */
+.howto{padding:0}
+.howto summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:0 16px;font-weight:600;font-size:15px;color:rgba(255,255,255,.88);cursor:pointer}
+.howto summary::-webkit-details-marker{display:none}
+.howto summary::after{content:"";flex:none;width:9px;height:9px;border:solid rgba(255,255,255,.7);border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-3px);transition:transform .15s}
+.howto[open] summary::after{transform:rotate(-135deg) translateY(-2px)}
+.howto>:not(summary){margin:0 16px 14px}
+.howto ol{padding-left:20px;font-size:14px;line-height:1.45;color:rgba(255,255,255,.8)}
+.addrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.addrow .btn{padding:0 18px}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.plist li{display:flex;align-items:center;gap:12px;min-height:60px;padding:6px 6px 6px 10px;border-radius:14px;background:rgba(255,255,255,.07)}
+.plist .av{width:40px;height:40px;font-size:22px;background:#1c4fd4;color:#fff}
+.plist .me .av{background:var(--ball);color:#0a2266}
+.plist .nm2{flex:1;font-weight:700;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plist .tag{font-size:13px;font-weight:600;opacity:.7;padding-right:12px}
+.rm{flex:none;width:48px;height:48px;border:0;border-radius:12px;background:none;color:#ff8a9a;display:grid;place-items:center}
+.rm:active{background:rgba(255,255,255,.12)}
+.rm svg{width:22px;height:22px}
+
+/* ===== Match history with a scorecard for each match ===== */
+.hlist{display:grid;gap:12px}
+.hg{display:grid;background:#12307f;border:1px solid rgba(255,255,255,.09);border-radius:18px;overflow:hidden}
+.hg.won{border-color:rgba(226,244,60,.35)}
+.hmain{display:grid;gap:10px;padding:12px 14px 14px;border:0;background:none;color:#fff;text-align:left;font:inherit;cursor:pointer}
+.hmain:active{background:rgba(255,255,255,.06)}
+.hhd{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 4px 0 14px;border-bottom:1px solid rgba(255,255,255,.08)}
+.badge{flex:none;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:13px;font:700 13px/1 Barlow,sans-serif;white-space:nowrap}
+.badge.bw{background:var(--ball);color:#0a2266}
+.badge.bl{background:rgba(255,255,255,.12);color:#fff}
+.badge.be{border:1px dashed rgba(255,255,255,.45);color:rgba(255,255,255,.85)}
+.badge.bv{background:#1c4fd4;color:#fff}
+.badge.bv::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ball)}
+.hdate{flex:1;min-width:0;font-size:13px;font-weight:600;color:rgba(255,255,255,.65);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+.hname{display:grid;min-width:0}
+.hname b{font:700 18px/1.15 Barlow,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hname small{font-size:13px;font-weight:500;color:rgba(255,255,255,.65);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hrow.w .hname b{color:var(--ball)}
+.hsc{display:flex;gap:4px}
+.hsc i{position:relative;min-width:32px;height:36px;display:grid;place-items:center;border-radius:8px;background:rgba(3,12,40,.45);font:800 22px/1 "Barlow Condensed",sans-serif;font-style:normal;color:rgba(255,255,255,.55)}
+.hsc i.w{background:#fff;color:#0a2266}
+.hsc i.cur{background:none;border:1.5px dashed rgba(255,255,255,.45);color:#fff}
+.hsc i sup{position:absolute;top:2px;right:3px;font:700 10px/1 Barlow,sans-serif}
+/* Give Delete a 44 px target separate from the area that opens the match. */
+.hdel{flex:none;width:44px;height:44px;border:0;border-radius:12px;background:none;color:#ff8a9a;display:grid;place-items:center}
+.hdel span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(255,138,154,.12)}
+.hdel svg{width:18px;height:18px}
+.hdel:active span{background:rgba(255,138,154,.28)}
+@media (orientation:landscape) and (min-width:640px){
+  #histsheet .pbody{max-width:1000px}
+  .hlist{grid-template-columns:repeat(auto-fill,minmax(330px,1fr));align-items:start}
+  .hempty{grid-column:1/-1}
+}
+.hempty{display:grid;justify-items:center;gap:10px;padding:48px 16px;text-align:center}
+.hempty svg{width:44px;height:44px;opacity:.5}
+.hempty p{margin:0;max-width:30ch}
+.hempty .t{font:700 22px/1.1 "Barlow Condensed",sans-serif}
+.hempty .s{font-size:14px;color:rgba(255,255,255,.68)}
+.hempty .btn{margin-top:8px}
+/* ===== Player selection: four positions on the court and a list of players ===== */
+.av.c{color:#fff}
+.av.add{background:none;border:2px dashed rgba(255,255,255,.6);color:#fff;font-size:26px}
+.lobby{flex:1;min-height:0;overflow:auto;width:100%;max-width:1040px;margin:0 auto;display:grid;gap:16px;align-content:start;grid-auto-rows:max-content;padding:14px 16px 16px}
+.lcourt{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:3px solid rgba(255,255,255,.9);border-radius:6px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.lhalf{display:grid;gap:8px;align-content:start;padding:10px 12px 14px}
+.lhalf.a{background:#1c4fd4;padding-right:22px}.lhalf.b{background:#0d7f62;padding-left:22px}
+.lnet{position:absolute;z-index:1;top:0;bottom:0;left:50%;width:8px;transform:translateX(-50%);background:repeating-linear-gradient(0deg,rgba(255,255,255,.75) 0 2px,transparent 2px 6px),#08173f;border-inline:2px solid #fff;pointer-events:none}
+.lnet span{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-6deg);padding:4px 8px 5px;border-radius:8px;background:var(--ball);color:#0a2266;font:800 20px/1 "Barlow Condensed",sans-serif;box-shadow:0 3px 0 #93a313}
+.lpn{width:100%;min-width:0;border:0;border-bottom:2px dashed rgba(255,255,255,.4);background:none;color:#fff;font:800 22px/1.2 "Barlow Condensed",sans-serif;padding:2px 0 4px;outline:none}
+.lpn:focus{border-bottom-color:var(--ball)}
+.slot{display:flex;align-items:center;gap:10px;min-height:58px;padding:6px 10px 6px 6px;border-radius:14px;border:2px dashed rgba(255,255,255,.5);background:rgba(3,12,40,.22);color:#fff;font:700 17px/1.15 Barlow,sans-serif;text-align:left;transition:transform .08s}
+.slot:active{transform:scale(.97)}
+.slot b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot .ph{font-weight:600;opacity:.75}
+.slot.on{border-style:solid;border-color:rgba(255,255,255,.85);background:rgba(3,12,40,.4)}
+.slot.sel{border:3px solid var(--ball);box-shadow:0 0 0 4px rgba(226,244,60,.28);padding:5px 9px 5px 5px}
+.slot.sel .av.add{border-color:var(--ball);color:var(--ball)}
+.slot .av{width:44px;height:44px;font-size:24px}
+.slot.pop .av{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+@media (prefers-reduced-motion:no-preference){.slot.sel:not(.on){animation:slotpulse 1.3s ease-in-out infinite}}
+@keyframes slotpulse{50%{box-shadow:0 0 0 8px rgba(226,244,60,.12)}}
+.lpick{display:grid;gap:12px;align-content:start}
+.lsec{display:grid;gap:8px}
+.lsec h3{margin:0;font:700 18px/1.1 "Barlow Condensed",sans-serif;opacity:.85}
+.lsec[hidden]{display:none}
+.rls{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.rl{flex:none;display:flex;align-items:center;gap:8px;max-width:300px;min-height:48px;padding:0 14px 0 10px;border-radius:24px;border:1px solid rgba(255,255,255,.22);border-bottom:3px solid rgba(3,12,40,.6);background:#13348c;color:#fff;font:600 14px/1.15 Barlow,sans-serif;text-align:left}
+.rl svg{flex:none;width:18px;height:18px;color:var(--ball)}
+.rl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rl i{font-style:normal;opacity:.6;margin:0 2px}
+.lhint{margin:0;font-size:14px;color:rgba(255,255,255,.75)}
+.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px}
+.tile{position:relative;display:grid;justify-items:center;gap:6px;padding:10px 4px 8px;border-radius:16px;border:1px solid rgba(255,255,255,.12);border-bottom:3px solid rgba(3,12,40,.6);background:#12307f;color:#fff;font:600 14px/1.1 Barlow,sans-serif;transition:transform .06s}
+.tile:active{transform:translateY(2px)}
+.tile span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .av{width:50px;height:50px;font-size:27px}
+.tile.used{opacity:.45}
+.tile.used::after{content:"";position:absolute;top:6px;right:6px;width:12px;height:12px;border-radius:50%;border:2px solid #fff}
+.tile.t0::after{background:#1c4fd4}.tile.t1::after{background:#0d7f62}
+.lnew{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.lnew[hidden]{display:none}
+.lnew input{font:600 16px Barlow;padding:12px;border-radius:12px;border:1px solid var(--ball);background:rgba(0,0,0,.25);color:#fff;min-width:0}
+.lgo{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;width:100%;max-width:1040px;margin:0 auto;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.1)}
+.lgo .pri{min-height:58px;font:800 24px/1 "Barlow Condensed",sans-serif}
+.lgo .ghost svg{width:22px;height:22px}
+@media (orientation:landscape) and (min-width:640px){
+  .lobby{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}
+  .lcourt{position:sticky;top:0}
+}
+/* Player list with statistics and profiles. */
+.pli{flex:1;display:flex;align-items:center;gap:12px;min-width:0;min-height:60px;padding:6px 8px 6px 0;border:0;background:none;color:#fff;text-align:left;font:inherit}
+.pli>svg{flex:none;width:20px;height:20px;opacity:.5}
+.pcol2{flex:1;display:grid;min-width:0}
+.pcol2 b{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcol2 b small{font-size:13px;font-weight:600;opacity:.7;margin-left:6px}
+.pcol2>small{font-size:14px;color:rgba(255,255,255,.7)}
+.plist .av.me{background:var(--ball);color:#0a2266}
+.pfh{display:flex;align-items:center;gap:14px}
+.pfh .av{width:72px;height:72px;font-size:40px}
+.pfh h2{margin:0;font:800 34px/1 "Barlow Condensed",sans-serif;overflow-wrap:anywhere}
+.pst{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pst div{display:grid;justify-items:center;gap:2px;padding:10px 4px;border-radius:14px;background:rgba(3,12,40,.4)}
+.pst b{font:800 34px/1 "Barlow Condensed",sans-serif;color:var(--ball)}
+.pst span{font-size:13px;font-weight:600;opacity:.75}
+.pmate{display:flex;align-items:center;gap:10px;margin:0;padding:8px 10px;border-radius:14px;background:rgba(255,255,255,.07);font-size:15px}
+.pmate .av{width:36px;height:36px;font-size:20px}
+.pmate span{min-width:0}
+.prl{display:grid;gap:6px}
+.prl h3{margin:4px 0 0;font:800 20px/1 "Barlow Condensed"}
+.pr{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(0,0,0,.2);font-size:14px}
+.pr i{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;font:800 16px/1 "Barlow Condensed";font-style:normal;background:rgba(255,255,255,.12)}
+.pr i.w{background:var(--ball);color:#0a2266}
+.pr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr b{font:800 18px/1 "Barlow Condensed";white-space:nowrap}
+#pfrm{color:#ff8a9a}
+/* ===== In-match Undo and Pause controls, and the pause screen ===== */
+.hud{position:fixed;z-index:5;top:calc(env(safe-area-inset-top) + 10px);right:calc(env(safe-area-inset-right) + 10px);display:flex;gap:2px;padding:3px;border-radius:16px;background:rgba(10,14,30,.72);border:1px solid rgba(255,255,255,.22);box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.hud[hidden]{display:none}
+.hud button{width:48px;height:44px;display:grid;place-items:center;border:0;border-radius:13px;background:none;color:#fff}
+.hud button:active{background:rgba(255,255,255,.16)}
+.hud button:disabled{opacity:.3}
+.hud button+button{border-left:1px solid rgba(255,255,255,.16);border-radius:0 13px 13px 0}
+.hud svg{width:22px;height:22px}
+body:not(.big) header{padding-right:132px}
+/* In landscape, centre the controls over the net to keep them clear of the score digits. */
+@media (orientation:landscape) and (min-width:640px){body.big .hud{right:auto;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 6px)}}
+.pause{position:fixed;inset:0;z-index:7;display:grid;place-items:center;overflow:auto;padding:calc(env(safe-area-inset-top) + 16px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 16px) calc(env(safe-area-inset-left) + 16px);
+  background:radial-gradient(70% 60% at 50% 0%,rgba(28,79,212,.45),transparent 70%),rgba(4,12,38,.94);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fadein .18s}
+.pause[hidden]{display:none}
+.pzc{width:min(100%,440px);display:grid;gap:14px;animation:pzin .25s cubic-bezier(.2,.8,.2,1)}
+@keyframes pzin{from{transform:scale(.94);opacity:0}}
+@media (prefers-reduced-motion:reduce){.pause,.pzc{animation:none}}
+.pzl,.pzr{display:grid;gap:14px;align-content:start}
+.pzt{margin:0;display:flex;align-items:center;justify-content:center;gap:10px;font:800 44px/1 "Barlow Condensed",sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.pzt svg{width:30px;height:30px;color:var(--ball)}
+.pzs{display:grid;gap:6px;padding:10px 12px;border-radius:16px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12)}
+.pzs .r{display:grid;grid-template-columns:12px minmax(0,1fr) auto auto;align-items:center;gap:10px}
+.pzs .d{width:12px;height:12px;border-radius:50%}
+.pzs .n{font-weight:700;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pzs .n .ball{display:inline-block;vertical-align:-2px;opacity:1;transform:none;width:14px;height:14px;margin-left:6px}
+.pzs .g{min-width:28px;text-align:center;font:800 22px/1 "Barlow Condensed";opacity:.75}
+.pzs .p{min-width:44px;text-align:center;padding:4px 6px;border-radius:8px;background:#fff;color:#0a2266;font:800 24px/1 "Barlow Condensed"}
+.pzs .m{font-size:13px;font-weight:600;color:rgba(255,255,255,.65);text-align:center}
+.pzgo{display:flex;align-items:center;justify-content:center;gap:12px;min-height:72px;border:0;border-radius:20px;border-bottom:6px solid #93a313;background:var(--ball);color:#0a2266;font:800 32px/1 "Barlow Condensed",sans-serif;box-shadow:0 10px 28px rgba(226,244,60,.22);transition:transform .06s,border-bottom-width .06s}
+.pzgo:active{transform:translateY(4px);border-bottom-width:2px;margin-bottom:4px}
+.pzgo svg{width:28px;height:28px}
+.pzg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pzb{display:flex;align-items:center;gap:10px;min-height:58px;padding:0 12px;border-radius:16px;border:1px solid rgba(255,255,255,.14);border-bottom:4px solid #081c55;background:#13348c;color:#fff;font:700 16px/1.1 Barlow,sans-serif;text-align:left;transition:transform .06s,border-bottom-width .06s}
+.pzb:active:not(:disabled){transform:translateY(3px);border-bottom-width:1px;margin-bottom:3px}
+.pzb:disabled{opacity:.4}
+.pzb svg{flex:none;width:24px;height:24px}
+.pzb[hidden]{display:none}
+body.big #enterbig,body:not(.big) #exitbig{display:none}
+/* Make End Match red and give it the same raised style as the other buttons, with a gap between them. */
+.pzend{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;margin-top:6px;padding:0 18px;border-radius:16px;border:1px solid #ff6b81;border-bottom:4px solid #8f1d2e;background:#d6304a;color:#fff;font:700 17px Barlow,sans-serif;transition:transform .06s,border-bottom-width .06s}
+.pzend svg{width:18px;height:18px}
+.pzend:active{transform:translateY(3px);border-bottom-width:1px;margin-bottom:3px}
+/* Replace the pause actions with match history while keeping the score and Resume visible. */
+.pzr>[hidden]{display:none!important}
+#pzbtns{display:grid;gap:8px}
+#pzlog{display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;max-height:52dvh;animation:pzin .2s cubic-bezier(.2,.8,.2,1)}
+.pzlh{display:flex;align-items:center;gap:8px}
+.pzlh h3{margin:0;font:800 24px/1 "Barlow Condensed",sans-serif}
+.pzback{flex:none;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px 0 10px;border-radius:14px;border:1px solid rgba(255,255,255,.18);border-bottom:3px solid #081c55;background:#13348c;color:#fff;font:700 15px Barlow,sans-serif}
+.pzback svg{width:20px;height:20px}
+.pzlb{overflow:auto;padding-right:4px;overscroll-behavior:contain}
+.pzlb .gr{background:rgba(255,255,255,.07)}
+@media (orientation:landscape) and (min-width:640px){
+  #pzlog{max-height:calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+}
+.pzend[hidden]{display:none}
+@media (orientation:landscape) and (min-width:640px){
+  .pzc{width:min(100%,860px);grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center}
+  .pzt{justify-content:flex-start}
+}
+/* ===== Controllers and watches: four slots, each in its team's colour ===== */
+.dslots{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.dcard{position:relative;display:grid;gap:10px;padding:12px 12px 12px 16px;border-radius:18px;background:#12307f;border:1px solid rgba(255,255,255,.1);overflow:hidden}
+.dcard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--tc)}
+.dch{display:flex;align-items:center;gap:10px;min-width:0}
+.dnum{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--tc);font:800 15px/1 "Barlow Condensed"}
+.dti{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.1)}
+.dti svg{width:28px;height:28px}
+.dcn{flex:1;display:grid;min-width:0}
+.dcn b{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dcn small{font-size:13px;color:rgba(255,255,255,.65)}
+.dcrm{flex:none;width:44px;height:44px;border:0;border-radius:12px;background:none;color:#ff8a9a;display:grid;place-items:center}
+.dcrm svg{width:20px;height:20px}
+.dcrm:active{background:rgba(255,138,154,.15)}
+.dteam button[data-t="0"][aria-pressed=true]{background:#1c4fd4;color:#fff;box-shadow:0 2px 0 #0d2a7a}
+.dteam button[data-t="1"][aria-pressed=true]{background:#0d7f62;color:#fff;box-shadow:0 2px 0 #064534}
+.dteam button small{display:block;font-size:11px;font-weight:600;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dmap{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.dmap li{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.22);font-size:14px}
+.dmap li span{font-weight:700;text-align:right}
+.dmap li.off span{opacity:.45;font-weight:500}
+.dmap li.hit{background:var(--ball);color:#0a2266}
+.dcb{min-height:44px}
+.dcard.ping{animation:dping .5s ease-out}
+@keyframes dping{0%{box-shadow:0 0 0 0 rgba(226,244,60,.8)}100%{box-shadow:0 0 0 14px rgba(226,244,60,0)}}
+.dadd{display:grid;place-items:center;align-content:center;gap:6px;min-height:150px;border-radius:18px;border:2px dashed rgba(255,255,255,.35);background:rgba(255,255,255,.04);color:#fff;font:700 18px Barlow,sans-serif}
+.dadd .plus{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--ball);color:#0a2266;font:800 34px/1 "Barlow Condensed";box-shadow:0 3px 0 #93a313}
+.dadd small{font-size:13px;font-weight:600;color:rgba(255,255,255,.6)}
+.dadd:active{background:rgba(255,255,255,.08)}
+.dempty{display:grid;justify-items:center;gap:6px;padding:8px 0 2px;text-align:center}
+.dempty p{margin:0;max-width:44ch;color:rgba(255,255,255,.75);font-size:15px}
+/* Guide users through pairing and setting up a controller one step at a time. */
+#addev{z-index:8}
+.wzdots{display:flex;gap:6px;margin-left:auto;padding-right:8px}
+.wzdots i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.25)}
+.wzdots i.on{background:var(--ball)}
+.wzdots i.done{background:rgba(226,244,60,.5)}
+.wzb{max-width:760px}
+.wzh{margin:0;font:800 28px/1.05 "Barlow Condensed",sans-serif}
+.dtypes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dtype{position:relative;display:grid;justify-items:start;gap:6px;padding:14px;border-radius:18px;border:1px solid rgba(255,255,255,.14);border-bottom:4px solid #081c55;background:#13348c;color:#fff;text-align:left;font:inherit;transition:transform .06s,border-bottom-width .06s}
+.dtype:active{transform:translateY(3px);border-bottom-width:1px;margin-bottom:3px}
+.dtype .dti{width:56px;height:56px;border-radius:16px;background:rgba(226,244,60,.14);color:var(--ball)}
+.dtype .dti svg{width:36px;height:36px}
+.dtype b{font:800 22px/1.05 "Barlow Condensed",sans-serif}
+.dtype small{font-size:13px;line-height:1.3;color:rgba(255,255,255,.72)}
+.dtype .tag{position:absolute;top:12px;right:12px;padding:3px 8px;border-radius:10px;background:rgba(0,0,0,.3);font:700 11px/1.2 Barlow,sans-serif;font-style:normal;letter-spacing:.03em}
+.dtype:last-child:nth-child(odd){grid-column:1/-1}
+@media (orientation:landscape) and (min-width:640px){.dtypes{grid-template-columns:repeat(4,minmax(0,1fr))}.dtype:last-child:nth-child(odd){grid-column:auto}}
+.wzlisten{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:rgba(0,0,0,.28);border:1px dashed rgba(255,255,255,.3);font-weight:600;font-size:15px}
+.wzlisten .pulse{flex:none;width:14px;height:14px;border-radius:50%;background:var(--ball);animation:lpulse 1.2s ease-in-out infinite}
+@keyframes lpulse{0%,100%{box-shadow:0 0 0 0 rgba(226,244,60,.7)}50%{box-shadow:0 0 0 9px rgba(226,244,60,0)}}
+.wzlisten.ok{border-style:solid;border-color:var(--ball);background:rgba(226,244,60,.12)}
+.wzlisten.ok .pulse{animation:none;background:none;width:auto;height:auto;color:var(--ball);font:800 22px/1 "Barlow Condensed"}
+.wzwarn{margin:0;padding:8px 12px;border-radius:12px;background:rgba(226,61,85,.2);color:#ffd2d8;font-weight:600;font-size:14px}
+.wzwarn:empty{display:none}
+.wzhero{display:flex;align-items:center;gap:14px}
+.wzhero .dti{width:64px;height:64px;border-radius:18px;background:rgba(226,244,60,.14);color:var(--ball)}
+.wzhero .dti svg{width:40px;height:40px}
+.wzhero h3{margin:0;font:800 26px/1.05 "Barlow Condensed",sans-serif}
+.wzhero p{margin:2px 0 0;font-size:14px;color:rgba(255,255,255,.7)}
+.wzsteps{margin:0;padding:0;list-style:none;counter-reset:w;display:grid;gap:8px}
+.wzsteps li{counter-increment:w;display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.06);font-size:15px;line-height:1.45}
+.wzsteps li>div{min-width:0}
+.wzsteps li::before{content:counter(w);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--ball);color:#0a2266;font:800 16px/1 "Barlow Condensed"}
+.wzsteps code,.wzurl code{font:600 14px ui-monospace,monospace;word-break:break-all;background:rgba(0,0,0,.35);padding:2px 6px;border-radius:6px;user-select:all;-webkit-user-select:all}
+.wzurl{display:grid;gap:6px;margin-top:6px}
+.wzurl div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.wzurl b{font-size:13px;white-space:nowrap}
+.wzurl i{font-style:normal;font-weight:800;color:var(--ball)}
+.wztip{margin:0;font-size:14px;color:rgba(255,255,255,.7)}
+.wzbind{display:grid;gap:10px}
+.bnow{display:grid;justify-items:center;gap:6px;padding:18px 12px;border-radius:20px;background:radial-gradient(80% 120% at 50% 0%,rgba(226,244,60,.22),rgba(0,0,0,.25));border:2px solid var(--ball);text-align:center}
+.bnow small{font-size:14px;font-weight:600;opacity:.85}
+.bnow b{font:800 clamp(30px,8vw,44px)/1 "Barlow Condensed",sans-serif;color:var(--ball);text-transform:uppercase}
+.bnow .pulse{width:16px;height:16px;border-radius:50%;background:var(--ball);animation:lpulse 1.2s ease-in-out infinite}
+.blist{display:grid;gap:6px}
+.blist div{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.06);font-size:15px}
+.blist div.cur{outline:2px solid var(--ball)}
+.blist i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font:800 15px/1 "Barlow Condensed";background:rgba(255,255,255,.15)}
+.blist .ok i{background:var(--ball);color:#0a2266}
+.blist span:last-child{font-weight:700}
+.blist .skip span:last-child{opacity:.5;font-weight:500}
+@media (orientation:landscape) and (min-width:640px){.wzbind{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}}
+.wzteams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wzteam{display:grid;justify-items:center;gap:4px;min-height:110px;padding:14px 10px;border-radius:18px;border:3px solid transparent;color:#fff;font:800 26px/1 "Barlow Condensed",sans-serif;opacity:.6}
+.wzteam small{font:600 14px/1.2 Barlow,sans-serif;opacity:.9;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wzteam.a{background:#1c4fd4}.wzteam.b{background:#0d7f62}
+.wzteam[aria-pressed=true]{opacity:1;border-color:var(--ball);box-shadow:0 0 0 4px rgba(226,244,60,.25)}
+.wzteam .ck{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.25);font:800 18px/1 Barlow}
+.wzteam[aria-pressed=true] .ck{background:var(--ball);color:#0a2266}
+.wzname{display:grid;gap:6px;font-weight:600;font-size:14px}
+.wzf{flex:none;display:flex;gap:10px;justify-content:flex-end;width:100%;max-width:760px;margin:0 auto;padding:10px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.1)}
+.wzf:empty{display:none}
+.wzf .btn{min-width:140px}
+#wzrotate,#wzrotate+.btn{min-width:0}
+.wzdone{display:grid;justify-items:center;gap:10px;padding:40px 0;text-align:center}
+.wzdone .big{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:var(--ball);color:#0a2266;font:800 60px/1 Barlow;box-shadow:0 6px 0 #93a313;animation:winpop .6s cubic-bezier(.3,1.7,.5,1) both}
+.wzdone b{font:800 34px/1 "Barlow Condensed"}
+/* ===== Celebrations ===== */
+/* End of a game: display a slanted yellow banner on the winning team's half. */
+.celgame{position:absolute;z-index:6;left:-6%;right:-6%;top:50%;display:grid;justify-items:center;gap:2px;padding:10px 0 12px;pointer-events:none;
+  background:var(--ball);color:#0a2266;box-shadow:0 7px 0 #93a313,0 18px 40px rgba(0,0,0,.35);transform:translateY(-50%) rotate(-4deg);animation:celg 1.4s cubic-bezier(.2,.8,.2,1) both}
+.celgame span{font:700 clamp(15px,3.6vh,26px)/1 Barlow,sans-serif}
+.celgame b{max-width:86%;text-align:center;font:800 clamp(48px,18vh,150px)/.92 "Barlow Condensed",sans-serif;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes celg{0%{clip-path:inset(0 100% 0 0)}16%{clip-path:inset(0 0 0 0)}80%{clip-path:inset(0 0 0 0)}100%{clip-path:inset(0 0 0 100%)}}
+.mid .pop{display:inline-block;animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.7);color:var(--ball)}100%{transform:scale(1)}}
+/* End of a set: display a wide banner across the middle of the screen. */
+.celset{position:fixed;inset:0;z-index:9;display:grid;place-items:center;overflow:hidden;pointer-events:none;background:radial-gradient(closest-side,rgba(4,15,46,.35),rgba(4,15,46,.85));animation:celfade 2.4s both}
+.celset[hidden]{display:none}
+.celset .band{width:112%;display:grid;justify-items:center;gap:2px;padding:16px 0 20px;background:var(--ball);color:#0a2266;box-shadow:0 10px 0 #93a313,0 30px 60px rgba(0,0,0,.45);transform:rotate(-3deg);animation:band 2.4s cubic-bezier(.2,.8,.2,1) both}
+.celset span{font:700 clamp(18px,4.5vh,30px)/1 Barlow,sans-serif}
+.celset b{max-width:80vw;text-align:center;font:800 clamp(60px,18vh,170px)/.9 "Barlow Condensed",sans-serif;letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.celset em{font:800 clamp(34px,10vh,90px)/1 "Barlow Condensed",sans-serif;font-style:normal;background:#0a2266;color:var(--ball);padding:.06em .28em .1em;border-radius:.16em}
+@media (orientation:landscape) and (min-width:640px){
+  .celset .band{grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:clamp(18px,4vw,44px);padding:12px 0 16px}
+  .celset span{grid-column:1/-1}
+  .celset b,.celset em{font-size:clamp(64px,27vh,210px);line-height:.95}
+  .celset b{max-width:58vw}
+}
+@keyframes celfade{0%{opacity:0}10%{opacity:1}82%{opacity:1}100%{opacity:0}}
+@keyframes band{0%{transform:rotate(-3deg) scaleY(0)}12%{transform:rotate(-3deg) scaleY(1.12)}20%{transform:rotate(-3deg) scaleY(1)}100%{transform:rotate(-3deg) scaleY(1)}}
+/* End of a match: display confetti and animate the title with a bounce. */
+.confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.confetti i{position:absolute;top:-30px;display:block;animation:fall linear both}
+.confetti .cb{width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fbffc8,var(--c) 55%,#9fb01a)}
+.confetti .cs{width:8px;height:16px;border-radius:2px;background:var(--c)}
+@keyframes fall{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(var(--dx),110vh) rotate(var(--r))}}
+#winbox:not([hidden]) .card{animation:winin .7s cubic-bezier(.3,1.5,.5,1) both}
+#winbox:not([hidden]) .big{animation:winpop .9s .15s cubic-bezier(.3,1.7,.5,1) both}
+@keyframes winin{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}
+@keyframes winpop{0%{transform:scale(.4)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){
+  .celgame,.celset,.celset .band,.mid .pop,#winbox .card,#winbox .big{animation:none!important}
+  .confetti{display:none}
+}
+/* Countdown before play: 3, 2, 1, Play! Tap to skip. */
+.cd{position:fixed;inset:0;z-index:10;display:grid;place-content:center;justify-items:center;gap:2vh;overflow:hidden;background:radial-gradient(closest-side,#0b2a7d,#040f2e);color:#fff;cursor:pointer}
+.cd[hidden]{display:none}
+.cd .cdl{display:flex;align-items:center;gap:12px;font:700 clamp(18px,4.5vh,30px)/1 Barlow,sans-serif;opacity:.9}
+.cd .cdl .ball{opacity:1;transform:none;width:clamp(20px,5vh,32px);height:clamp(20px,5vh,32px)}
+.cd .cdn{font:800 clamp(140px,48vh,380px)/.9 "Barlow Condensed",sans-serif;letter-spacing:-.02em;text-shadow:0 8px 0 rgba(0,0,0,.3)}
+.cd .cdn.go{color:var(--ball);font-size:clamp(90px,30vh,260px)}
+.cd .cdn.tick{animation:cdpop .55s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes cdpop{0%{transform:scale(.3);opacity:0}60%{opacity:1}100%{transform:none}}
+.cd.out{animation:cdout .35s ease-in both}
+@keyframes cdout{to{opacity:0;transform:scale(1.15)}}
+.cd .cdring{position:absolute;width:min(80vw,80vh);aspect-ratio:1;border-radius:50%;border:3px solid rgba(226,244,60,.35);pointer-events:none}
+.cd .cdring.tick{animation:cdring .55s ease-out both}
+@keyframes cdring{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.3);opacity:0}}
+@media (prefers-reduced-motion:reduce){.cd .cdn.tick,.cd .cdring.tick,.cd.out{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Padel</h1>
+  <span class="pill" id="pill"></span>
+  <button class="icon" id="logbtn" aria-label="Histórico do jogo" style="color:#fff"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></button>
+  <button class="icon" id="swap" aria-label="Trocar os pares de lado" style="color:#fff"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4 3 8l4 4"/><path d="M3 8h14"/><path d="m17 20 4-4-4-4"/><path d="M21 16H7"/></svg></button>
+  <button class="icon" id="bigbtn" aria-label="Ecrã horizontal">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+  </button>
+  <button class="icon" id="cfg" aria-label="Definições">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+  </button>
+</header>
+
+<div class="cwrap"><main class="court">
+  <button class="team a" id="t0" aria-label="Ponto para o par 1">
+    <span class="top"><span class="nm"><i class="ball"></i><b id="n0"></b></span></span>
+    <span class="pts" id="p0">0</span>
+  </button>
+  <div class="net" aria-hidden="true"></div>
+  <button class="team b" id="t1" aria-label="Ponto para o par 2">
+    <span class="top"><span class="nm"><i class="ball"></i><b id="n1"></b></span></span>
+    <span class="pts" id="p1">0</span>
+  </button>
+  <svg class="srvmap" id="srvmap" aria-hidden="true" preserveAspectRatio="none">
+    <rect id="srvbox" vector-effect="non-scaling-stroke"/>
+  </svg>
+  <div class="mid" id="mid" aria-live="polite"><div class="ml" id="ml">Jogos</div><div class="mg"><span id="gL">0</span><i></i><span id="gR">0</span></div><div class="ms" id="ms"></div></div>
+  <div class="pick" id="pick" hidden>
+    <p class="pkt">Escolham o lado e quem serve</p>
+    <div class="pkh" id="pkh0"><span class="pkn" id="pkn0"></span><button class="btn pri" id="pk0"><i class="ball"></i>Serve</button></div>
+    <div class="pkh" id="pkh1"><span class="pkn" id="pkn1"></span><button class="btn pri" id="pk1"><i class="ball"></i>Serve</button></div>
+    <button class="pksw" id="pksw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4"/><path d="M3 8h14"/><path d="m17 20 4-4-4-4"/><path d="M21 16H7"/></svg>Trocar lados</button>
+    <p class="hint">Também podes usar as setas do comando.</p>
+  </div>
+</main></div>
+
+<footer>
+  <p class="note" id="note" aria-live="polite"></p>
+  <p class="info"><span id="srv"></span><span id="call"></span></p>
+  <div class="ctl">
+    <button class="btn" id="undo">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Desfazer</button>
+    <button class="btn" id="redo">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>Refazer</button>
+  </div>
+</footer>
+
+<div class="hud" id="hud" hidden>
+  <button id="undobig" aria-label="Desfazer último ponto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+  <button id="morebig" aria-label="Pausa" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1.3"/><rect x="14" y="4.5" width="4" height="15" rx="1.3"/></svg></button>
+</div>
+
+<div class="pause" id="menu" hidden role="dialog" aria-modal="true" aria-labelledby="pzt">
+  <div class="pzc">
+    <div class="pzl">
+      <p class="pzt" id="pzt"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1.3"/><rect x="14" y="4.5" width="4" height="15" rx="1.3"/></svg>Pausa</p>
+      <div class="pzs" id="pzs"></div>
+      <button class="pzgo" id="resume"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>Continuar</button>
+    </div>
+    <div class="pzr">
+      <div id="pzbtns">
+      <div class="pzg">
+        <button class="pzb" id="undopz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Desfazer ponto</button>
+        <button class="pzb" id="redobig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>Refazer ponto</button>
+        <button class="pzb" id="swapbig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4"/><path d="M3 8h14"/><path d="m17 20 4-4-4-4"/><path d="M21 16H7"/></svg>Trocar lados</button>
+        <button class="pzb" id="logbig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>Histórico do jogo</button>
+        <button class="pzb" id="enterbig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 3.5 4.5 6M17 20.5l2.5-2.5"/></svg>Ecrã horizontal</button>
+        <button class="pzb" id="exitbig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M3.5 7 6 4.5M20.5 17 18 19.5"/></svg>Ecrã vertical</button>
+      </div>
+      <button class="pzend" id="endbig"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>Terminar jogo</button>
+      </div>
+      <div id="pzlog" hidden>
+        <div class="pzlh"><button class="pzback" id="pzback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>Voltar</button><h3>Histórico do jogo</h3></div>
+        <div class="pzlb mbody" id="pzlb"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="newask" hidden>
+  <div class="card win" role="dialog" aria-modal="true" aria-labelledby="nat">
+    <p class="big" id="nat">Terminar antes do fim?</p>
+    <p class="hint" id="nah"></p>
+    <div class="row3"><button class="btn" id="nano">Cancelar</button><button class="btn" id="nadrop">Não guardar</button><button class="btn pri" id="nayes">Guardar</button></div>
+  </div>
+</div>
+
+<section class="page" id="team" hidden aria-labelledby="tmt">
+  <div class="pbar"><button class="back" data-page="team" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><h2 id="tmt">Jogadores</h2></div>
+  <div class="pbody">
+    <div class="addrow"><input type="text" id="newpl" maxlength="20" autocomplete="off" placeholder="Nome do jogador" aria-label="Nome do jogador a adicionar"><button class="btn pri" id="addpl">Adicionar</button></div>
+    <ul class="plist" id="plist"></ul>
+    <p class="hint" id="plhint"></p>
+  </div>
+</section>
+
+<section class="page" id="remote" hidden aria-labelledby="rmt">
+  <div class="pbar"><button class="back" data-page="remote" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><h2 id="rmt">Dispositivos</h2></div>
+  <div class="pbody">
+    <div class="dslots" id="dslots"></div>
+    <p class="hint" id="devhint"></p>
+    <section class="grp"><h3 class="gh">Resultado no relógio</h3><div class="gc">
+      <label class="opt swr"><span class="ol">Mostrar o resultado no relógio</span><input type="checkbox" class="sw" id="watch"></label>
+      <p class="opt of">Nos relógios ligados ao Gadgetbridge, o resultado aparece no pulso a cada ponto.</p>
+    </div></section>
+  </div>
+</section>
+
+<section class="page" id="addev" hidden aria-labelledby="wzt">
+  <div class="pbar"><button class="back" id="wzback" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><h2 id="wzt">Adicionar dispositivo</h2><div class="wzdots" id="wzdots" aria-hidden="true"></div></div>
+  <div class="pbody wzb" id="wzb" aria-live="polite"></div>
+  <div class="wzf" id="wzf"></div>
+</section>
+
+<section class="page" id="sheet" hidden aria-labelledby="st">
+  <div class="pbar"><button class="back" data-page="sheet" aria-label="Voltar" id="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><h2 id="st">Definições</h2></div>
+  <div class="pbody">
+    <section class="grp"><h3 class="gh">Regras do jogo</h3><div class="gc">
+      <div class="opt"><span class="ol">Em 40-40</span>
+        <div class="seg" id="mode"><button data-v="ouro">Ponto de ouro</button><button data-v="vant">Vantagens</button><button data-v="star">Star point</button></div>
+        <p class="of" id="modehint"></p></div>
+      <div class="opt"><span class="ol">Terceiro set</span>
+        <div class="seg" id="third"><button data-v="super">Super tie-break (10)</button><button data-v="set">Set normal</button></div>
+        <p class="of">Tie-break a 6-6 em todos os sets normais.</p></div>
+      <div class="opt"><span class="ol">Começa a servir</span>
+        <div class="seg" id="first"><button data-v="0" id="f0"></button><button data-v="1" id="f1"></button></div></div>
+      <label class="opt swr"><span class="ol">Avisar quando for altura de trocar de campo</span><input type="checkbox" class="sw" id="swapnote"></label>
+    </div></section>
+    <section class="grp"><h3 class="gh">Ecrã do jogo</h3><div class="gc">
+      <div class="opt"><span class="ol">Orientação</span>
+        <div class="seg" id="orient"><button data-v="h">Horizontal</button><button data-v="v">Vertical</button></div>
+        <p class="of">É assim que o marcador abre ao começar ou continuar um jogo. Durante o jogo podes mudar no menu ⋯.</p></div>
+      <div class="opt"><span class="ol">Aspeto do marcador</span>
+        <div class="seg" id="view"><button data-v="hc">Alto contraste</button><button data-v="cores">Cores</button></div></div>
+      <label class="opt swr"><span class="ol">Animação no fim de cada jogo, set e partida</span><input type="checkbox" class="sw" id="anim"></label>
+    </div></section>
+    <section class="grp"><h3 class="gh">Idioma</h3><div class="gc">
+      <div class="opt"><div class="seg" id="lang"><button data-v="pt">Português</button><button data-v="en">English</button></div></div>
+    </div></section>
+    <p class="ver" id="ver"></p>
+  </div>
+</section>
+
+<div class="home" id="home" hidden>
+  <div class="hbg" aria-hidden="true">
+    <div class="stage"><div class="floor">
+      <i class="ln sl a"></i><i class="ln sl b"></i><i class="ln cl a"></i><i class="ln cl b"></i>
+      <i class="wall"></i><i class="netw"></i>
+      <i class="hball"><b></b></i><i class="hshadow"></i>
+    </div></div>
+  </div>
+  <div class="hwrap">
+    <div class="hhead">
+      <h1 class="logo">Padel</h1>
+      <label class="pcard"><span class="av" id="hav"></span><span class="pcol"><span class="pk">O teu nome</span><input type="text" id="me" maxlength="20" autocomplete="off" placeholder="Escreve o teu nome"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></label>
+    </div>
+    <nav class="hmenu" aria-label="Menu inicial">
+      <button class="mi" id="goteam"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.2 13.6c2.8.3 4.8 2.3 4.8 5"/></svg><span class="mt">Jogadores</span><span class="md" id="teamct"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button class="mi" id="goremote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9h10a4 4 0 0 1 3.9 4.9l-.8 3.4a2.2 2.2 0 0 1-3.8.9L14.5 16h-5l-1.8 2.2a2.2 2.2 0 0 1-3.8-.9l-.8-3.4A4 4 0 0 1 7 9z"/><path d="M8 11.5v3M6.5 13h3"/><path d="M15.5 12h.01M17.5 14h.01"/></svg><span class="mt">Dispositivos</span><span class="md" id="remct"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button class="mi" id="gohist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7.5V12l3 2"/></svg><span class="mt">Histórico</span><span class="md" id="histct"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button class="mi" id="goset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="mt">Definições</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      <div class="playwrap">
+        <button class="play" id="goplay"><i class="pb"></i><span class="pt"><b id="playt">Começar jogo</b><small id="plays"></small></span></button>
+        <button class="playend" id="playend" hidden>Terminar este jogo</button>
+      </div>
+    </nav>
+  </div>
+</div>
+
+<div class="flash" id="flash" hidden aria-live="assertive">
+  <div class="fs" id="fs"><span id="fp0"></span><i>–</i><span id="fp1"></span></div>
+</div>
+
+<section class="page" id="histsheet" hidden aria-labelledby="ht">
+  <div class="pbar"><button class="back" data-page="histsheet" aria-label="Voltar" id="histclose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><h2 id="ht">Histórico</h2></div>
+  <div class="pbody">
+    <div id="histlist" class="hlist"></div>
+  </div>
+</section>
+
+<div class="sheet" id="matchsheet" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="mt">
+    <h2 id="mt"></h2>
+    <div id="matchbody" class="mbody"></div>
+    <div class="row"><button class="btn" id="matchback">Histórico</button><button class="btn pri" id="matchclose">Fechar</button></div>
+  </div>
+</div>
+
+<section class="page" id="startask" hidden aria-labelledby="sat">
+  <div class="pbar"><button class="back" data-page="startask" aria-label="Voltar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><h2 id="sat">Quem vai jogar?</h2></div>
+  <div class="lobby">
+    <div class="lcourt">
+      <div class="lhalf a"><input type="text" class="lpn" id="sn0" maxlength="14" autocomplete="off" placeholder="Nome do par" aria-label="Nome do par 1"><button class="slot" id="sl0" aria-label="Par 1, jogador 1"></button><button class="slot" id="sl1" aria-label="Par 1, jogador 2"></button></div>
+      <div class="lnet" aria-hidden="true"><span>VS</span></div>
+      <div class="lhalf b"><input type="text" class="lpn" id="sn1" maxlength="14" autocomplete="off" placeholder="Nome do par" aria-label="Nome do par 2"><button class="slot" id="sl2" aria-label="Par 2, jogador 1"></button><button class="slot" id="sl3" aria-label="Par 2, jogador 2"></button></div>
+    </div>
+    <div class="lpick">
+      <section class="lsec" id="lrecw"><h3>Repetir equipas</h3><div class="rls" id="lrec"></div></section>
+      <section class="lsec"><h3>Jogadores</h3><p class="lhint" id="lhint" aria-live="polite"></p><div class="roster" id="roster"></div>
+        <div class="lnew" id="lnew" hidden><input type="text" id="lnewin" maxlength="20" autocomplete="off" placeholder="Nome do jogador" aria-label="Nome do jogador a adicionar"><button class="btn pri" id="lnewok">Adicionar</button></div></section>
+    </div>
+  </div>
+  <div class="lgo"><button class="btn ghost" id="shuf" aria-label="Baralhar pares"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3.5c3 0 4.5 10 8 10H21"/><path d="M3 17h3.5c1.4 0 2.4-2 3.2-4.2M14.3 7H21"/><path d="m18 4 3 3-3 3M18 14l3 3-3 3"/></svg></button><button class="btn pri" id="sayes">Começar jogo</button></div>
+</section>
+
+<div class="sheet" id="plsheet" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="pfn">
+    <div class="pfh" id="pfh"></div>
+    <div id="pfbody" class="mbody"></div>
+    <div class="row"><button class="btn" id="pfrm">Tirar da lista</button><button class="btn pri" id="pfplay"></button></div>
+  </div>
+</div>
+
+<div class="sheet" id="confirm" hidden>
+  <div class="card win" role="dialog" aria-modal="true" aria-labelledby="cft">
+    <p class="big" id="cft"></p>
+    <p class="hint" id="cfh"></p>
+    <div class="row"><button class="btn" id="cfno">Cancelar</button><button class="btn pri" id="cfyes"></button></div>
+  </div>
+</div>
+
+<div class="cd" id="cd" hidden aria-live="assertive"><i class="cdring" id="cdr"></i><span class="cdl"><i class="ball"></i><span id="cdw"></span></span><span class="cdn" id="cdn"></span></div>
+
+<div class="celset" id="celset" hidden aria-live="polite"><div class="band"><span id="csl"></span><b id="csn"></b><em id="css"></em></div></div>
+
+<div class="sheet" id="winbox" hidden>
+  <div class="confetti" id="confetti" aria-hidden="true"></div>
+  <div class="card win" role="dialog" aria-modal="true" aria-labelledby="wt">
+    <p class="big" id="wt"></p>
+    <p id="ws"></p>
+    <div class="row"><button class="btn" id="wu">Desfazer ponto</button><button class="btn pri" id="wn">Concluir</button></div>
+  </div>
+</div>
+
+<script>
+{
+const K='padel-marcador-v1';
+// ===== Default to English and preserve the language chosen in the app =====
+const LK=K+'-lang';
+const LANG=(()=>{try{const v=localStorage.getItem(LK);if(v==='pt'||v==='en')return v}catch(e){}return 'en'})();
+const EN={"Jogo": "Game", "Animação no fim de cada jogo, set e partida": "Animation at the end of each game, set and match","Vitória": "Win", "Derrota": "Loss", "Terminado antes do fim": "Ended early", "Em curso": "In progress", "Apagar o jogo {0}": "Delete the match {0}", "Ver o jogo {0}": "Open the match {0}", "Os jogos aparecem aqui assim que marcas o primeiro ponto.": "Matches show up here as soon as you score the first point.","Regras do jogo": "Match rules", "Ecrã do jogo": "Match screen", "Orientação": "Orientation", "Tie-break a 6-6 em todos os sets normais.": "Tie-break at 6-6 in every full set.", "Como funciona": "How it works", "Apagar todo o histórico?": "Clear the whole history?", "Todos os jogos guardados vão ser apagados. Não dá para desfazer.": "Every saved match will be deleted. This can't be undone.", "Apagar tudo": "Delete all", "O ponto seguinte decide o jogo. Quem recebe escolhe o lado.": "The next point decides the game. The receiving pair picks the side.", "É preciso ganhar dois pontos seguidos.": "You need to win two points in a row.", "As duas primeiras iguais jogam-se com vantagem; à terceira, o ponto seguinte decide o jogo.": "The first two deuces are played with advantage; on the third, the next point decides the game.","Marcador de padel": "Padel scorer", "Jogos": "Games", "Quem serve primeiro?": "Who serves first?", "Também podes usar as setas do comando.": "You can also use the controller arrows.", "Desfazer": "Undo", "Refazer": "Redo", "Histórico do jogo": "Match log", "Ecrã horizontal": "Landscape screen", "Sair do ecrã horizontal": "Leave landscape screen", "Definições": "Settings", "Jogadores": "Players", "Novo jogo": "New match", "Terminar jogo": "End match", "Menu inicial": "Main menu", "Terminar antes do fim?": "End before the finish?", "Cancelar": "Cancel", "Não guardar": "Don't save", "Guardar": "Save", "Equipa": "Team", "Os jogadores da equipa aparecem quando começas um jogo, para escolheres quem joga.": "Team players show up when you start a match, so you can pick who plays.", "Adicionar": "Add", "Comandos e relógios": "Controllers and watches", "Comando Bluetooth": "Bluetooth controller", "Configurar botões": "Set up buttons", "Repor": "Reset", "Dispositivo da outra equipa": "Other team's device", "Nenhum": "None", "Relógio": "Watch", "Comando": "Controller", "Escolher o botão": "Choose the button", "Relógio (Gadgetbridge)": "Watch (Gadgetbridge)", "Mostrar o resultado no relógio": "Show the score on the watch", "Apple Watch (outra equipa)": "Apple Watch (other team)", "Receber pontos pela rede": "Receive points over the network", "Como configurar o iPhone e o Apple Watch": "How to set up the iPhone and Apple Watch", "Põe os dois telemóveis na mesma rede. O mais simples é ligar o hotspot neste telemóvel e ligar o iPhone a ele. Também serve o Wi-Fi do clube, se estiverem os dois ligados.": "Put both phones on the same network. The easiest way is to turn on this phone's hotspot and connect the iPhone to it. The club's Wi-Fi also works, if both are connected.", "Ativa acima \"Receber pontos pela rede\" e vê o endereço que aparece.": "Turn on \"Receive points over the network\" above and note the address that appears.", "Para testar, abre esse endereço no Safari do iPhone. Deve aparecer o resultado e contar um ponto para": "To test, open that address in Safari on the iPhone. It should show the score and add a point for", "(depois desfaz aqui).": "(then undo it here).", "No iPhone, abre a app Atalhos, toca em + e dá ao atalho o nome \"Ponto": "On the iPhone, open the Shortcuts app, tap + and name the shortcut \"Point", "Acrescenta a ação \"Obter conteúdo do URL\" e escreve o endereço.": "Add the \"Get Contents of URL\" action and type the address.", "Se quiseres ver o resultado no relógio, acrescenta a seguir a ação \"Mostrar resultado\".": "If you want to see the score on the watch, add the \"Show Result\" action next.", "Abre os detalhes do atalho (ícone ⓘ) e ativa \"Mostrar no Apple Watch\".": "Open the shortcut details (ⓘ icon) and turn on \"Show on Apple Watch\".", "No Apple Watch, abre a app Atalhos e toca em \"Ponto": "On the Apple Watch, open the Shortcuts app and tap \"Point", "\". Também o podes pôr numa complicação do mostrador ou dizer \"Siri, Ponto": "\". You can also add it as a watch face complication or say \"Siri, Point", "Na primeira vez, o iPhone pode pedir para permitir a ligação: escolhe \"Permitir sempre\".": "The first time, the iPhone may ask to allow the connection: choose \"Always Allow\".", "O ponto só conta com a app aberta neste telemóvel, no ecrã do jogo. O atalho só marca pontos para": "The point only counts with the app open on this phone, on the match screen. The shortcut only scores points for", ". Se ligares o hotspot outra vez e o endereço mudar, atualiza-o no atalho.": ". If you turn the hotspot on again and the address changes, update it in the shortcut.", "Idioma": "Language", "Orientação do jogo": "Match orientation", "Horizontal": "Landscape", "Vertical": "Portrait", "É assim que o marcador abre ao começar ou continuar um jogo. Durante o jogo podes mudar no menu ⋯.": "This is how the scoreboard opens when you start or continue a match. During the match you can change it in the ⋯ menu.", "Em 40-40": "At 40-40", "Ponto de ouro": "Golden point", "Vantagens": "Advantages", "Star point": "Star point", "Terceiro set": "Third set", "Super tie-break (10)": "Super tie-break (10)", "Set normal": "Full set", "Aspeto do marcador": "Scoreboard look", "Alto contraste": "High contrast", "Cores": "Colours", "Começa a servir": "Serves first", "Avisar quando for altura de trocar de campo": "Remind me when it's time to change ends", "Star point: as duas primeiras iguais jogam-se com vantagem; à terceira, o ponto seguinte decide o jogo. Tie-break a 6-6 em todos os sets normais.": "Star point: the first two deuces are played with advantage; on the third, the next point decides the game. Tie-break at 6-6 in every full set.", "O teu nome": "Your name", "Começar jogo": "Start match", "Terminar este jogo": "End this match", "Histórico": "History", "Apagar histórico": "Clear history", "Fechar": "Close", "Quem vai jogar?": "Who's playing?", "Confirma os nomes ou troca-os. Toca num campo e depois num jogador da equipa para o pôr lá.": "Confirm the names or change them. Tap a field, then a team player to put them there.", "Par 1 (o teu)": "Pair 1 (yours)", "Par 2 (adversário)": "Pair 2 (opponents)", "Desfazer ponto": "Undo point", "Concluir": "Done", "Trocar os pares de lado": "Swap the pairs’ sides", "Ponto para o par 1": "Point for pair 1", "Ponto para o par 2": "Point for pair 2", "Mostrar ou esconder os botões": "Show or hide the buttons", "Desfazer último ponto": "Undo last point", "Refazer ponto": "Redo point", "Mais opções": "More options", "Voltar": "Back", "Nome do jogador": "Player name", "Nome do jogador a adicionar": "Name of the player to add", "Escreve o teu nome": "Type your name", "Nome do par": "Pair name", "Nome do par 1": "Name of pair 1", "Nome do par 2": "Name of pair 2", "Jogador": "Player", "Par 1, jogador 1": "Pair 1, player 1", "Par 1, jogador 2": "Pair 1, player 2", "Par 2, jogador 1": "Pair 2, player 1", "Par 2, jogador 2": "Pair 2, player 2", "Ecrã horizontal ": "Landscape screen", "Histórico do jogo ": "Match log", "Nós": "Us", "Eles": "Them", "Vantagem {0}": "Advantage {0}", "Iguais": "Deuce", "Ponto para {0}": "Point for {0}", "ponto de ouro": "golden point", "vantagens": "advantages", "star point": "star point", "Jogo terminado": "Match over", "Set {0} · {1}": "Set {0} · {1}", "esquerdo": "left", "direito": "right", "Serviço: {0} · lado {1}": "Serving: {0} · {1} side", "Super tie-break até 10": "Super tie-break to 10", "Tie-break até 7": "Tie-break to 7", "Toca na metade do par que ganhou o ponto": "Tap the half of the pair that won the point", "Trocar de campo": "Change ends", "Super tie-break": "Super tie-break", "Tie-break · jogos": "Tie-break · games", "Sets {0}": "Sets {0}", "Ganhámos!": "We won!", "{0} ganham!": "{0} win!", "ganhámos": "we won", "{0} ganharam": "{0} won", "Continuar jogo": "Continue match", "{0} {1}-{2} {3} em jogos, {4}": "{0} {1}-{2} {3} in games, {4}", ", set {0}": ", set {0}", "Escolhe quem joga e quem serve": "Choose who plays and who serves", "1 jogador": "1 player", "{0} jogadores": "{0} players", "Sem jogadores": "No players", "1 jogo": "1 match", "{0} jogos": "{0} matches", "relógio": "watch", "outra equipa": "other team", "tu": "you", "Tirar {0} da equipa": "Remove {0} from the team", "Os nomes que usares ao começar um jogo também entram na equipa.": "Names you use when starting a match are added to the team too.", "Ainda não há ninguém na equipa. Adiciona os teus parceiros e adversários habituais.": "Nobody in the team yet. Add your usual partners and opponents.", "Tirar {0} da equipa?": "Remove {0} from the team?", "Deixa de aparecer quando começas um jogo. Os jogos no histórico não mudam.": "They won't show up when you start a match. Matches in the history stay as they are.", "Tirar": "Remove", "O jogo ainda não acabou pelos pontos ({0}). Queres guardá-lo no histórico na mesma?": "The match hasn't been decided on points yet ({0}). Save it to the history anyway?", "sets {0}": "sets {0}", "jogos {0}": "games {0}", "ponto para {0}": "point for {0}", "desfazer": "undo", "mostrar o resultado em grande": "show the score full screen", "trocar os pares de lado": "swap the pairs' sides", "tecla {0}": "key {0}", "seta {0}": "arrow {0}", "Apple Watch (rede)": "Apple Watch (network)", "relógio 2: ": "watch 2: ", "relógio: ": "watch: ", "toque longo": "long press", "1 toque": "1 press", "{0} toques": "{0} presses", "cruzeta {0}": "D-pad {0}", "eixo {0}": "axis {0}", "ponto {0}": "point {0}", "mostrar resultado": "show score", "trocar lados": "swap sides", "Carrega no botão do comando para: {0} ({1}/{2})": "Press the controller button for: {0} ({1}/{2})", "Liga o comando por Bluetooth. Por defeito: cima/esquerda = {0}; baixo/direita = {1}; B ou Select = desfazer; A ou Start = mostrar o resultado em grande. Ao trocar os pares de lado, os botões continuam ligados ao mesmo par.": "Connect the controller over Bluetooth. By default: up/left = {0}; down/right = {1}; B or Select = undo; A or Start = show the score full screen. When you swap the pairs' sides, the buttons stay linked to the same pair.", " Também estão ativos os botões que configuraste.": " The buttons you set up are also active.", " Podes juntar outros em Configurar botões.": " You can add others in Set up buttons.", "No Amazfit Bip ligado ao Gadgetbridge: 1 toque no botão = {0}, toque longo = {1}. Segundo relógio (outra equipa): no Gadgetbridge, muda a mensagem de broadcast desse relógio para pt.padel.marcador.RELOGIO2; 1 toque = ponto para {1} e mais nada. Também podes mudar isto em Configurar botões.": "On the Amazfit Bip connected to Gadgetbridge: 1 button press = {0}, long press = {1}. Second watch (other team): in Gadgetbridge, change that watch's broadcast message to pt.padel.marcador.RELOGIO2; 1 press = point for {1} and nothing else. You can also change this in Set up buttons.", "Os teus botões: {0}": "Your buttons: {0}", "Se tiveres o relógio e o comando ligados, podes dar um deles a quem joga no par {0}. Esse passa a marcar só pontos para {0}, e só com o botão que escolheres; o outro fica contigo com tudo.": "If you have both the watch and the controller connected, you can give one of them to someone in pair {0}. It will then only score points for {0}, and only with the button you choose; you keep the other one with everything.", "o botão do relógio (1 toque ou toque longo)": "the watch button (1 press or long press)", "o botão do comando": "the controller button", "Carrega agora em {0} que vai marcar os pontos de {1}.": "Now press {0} that will score points for {1}.", "Ponto para {0}: {1}. Os outros botões deste dispositivo não fazem nada.": "Point for {0}: {1}. The other buttons on this device do nothing.", "Ainda não escolheste o botão: carrega em Escolher o botão.": "You haven't chosen the button yet: tap Choose the button.", "Último sinal do comando: {0}": "Last controller signal: {0}", "Jogos {0}": "Games {0}", "Quem joga no par {0} pode marcar os pontos da equipa com um Atalho no iPhone ou no Apple Watch.": "Whoever plays in pair {0} can score their points with a Shortcut on the iPhone or Apple Watch.", "Só funciona na app Android.": "Only works in the Android app.", "\nou ": "\nor ", "Sem rede: liga o Wi-Fi ou o hotspot deste telemóvel.": "No network: turn on Wi-Fi or this phone's hotspot.", "Ponto não marcado: abre o ecrã do jogo na app.\n": "Point not scored: open the match screen in the app.\n", "em curso": "in progress", "terminado antes do fim": "ended early", "terminado": "finished", "Set {0}": "Set {0}", "Tie-break": "Tie-break", "Jogo {0}": "Game {0}", " · serviço {0}": " · {0} served", "A decorrer": "In progress", "Por acabar": "Unfinished", "serviço {0}": "{0} serving", "ainda sem pontos": "no points yet", "Sem registo jogo a jogo (jogo anterior à versão 1.15).": "No game-by-game log (match from before version 1.15).", "Continuar": "Continue", "Apagar este jogo?": "Delete this match?", "{0} vs {1}, {2}. Não dá para desfazer.": "{0} vs {1}, {2}. This can't be undone.", "Apagar": "Delete", "Apagar este jogo": "Delete this match", "Ainda não há jogos guardados.": "No matches saved yet.", "Toca outra vez para apagar": "Tap again to clear", "Versão {0}": "Version {0}", "Dispositivos": "Devices", "Comando de jogos": "Game controller", "8BitDo, comando da Xbox ou da PlayStation, comando de telemóvel": "8BitDo, Xbox or PlayStation controller, phone controller", "Botão ou teclado": "Button or keyboard", "botão de selfie, apresentador, pedal, teclado ou comando de TV": "selfie button, presenter, pedal, keyboard or TV remote", "Relógio ou pulseira": "Watch or band", "Amazfit, Mi Band e outros ligados ao Gadgetbridge": "Amazfit, Mi Band and others paired with Gadgetbridge", "Pela rede Wi-Fi": "Over Wi-Fi", "outro telemóvel ou tablet, Apple Watch, Wear OS, botões Flic…": "another phone or tablet, Apple Watch, Wear OS, Flic buttons…", "A minha equipa": "My team", "Adversários": "Opponents", "os outros dois": "the other two", "tu e o teu parceiro": "you and your partner", "Liga até 4 aparelhos, um por jogador: comandos, botões, relógios ou outro telemóvel. Cada um marca pontos para a tua equipa ou para a adversária, ou desfaz o último ponto.": "Connect up to 4 devices, one per player: controllers, buttons, watches or another phone. Each one scores for your team or the other team, or undoes the last point.", "No telemóvel, abre Definições → Bluetooth → Emparelhar novo dispositivo e escolhe o comando. Comandos USB ligam-se com um adaptador OTG.": "On the phone, open Settings → Bluetooth → Pair new device and pick the controller. USB controllers connect with an OTG adapter.", "Liga o aparelho e põe-no em modo de emparelhamento (costuma ter um interruptor ON e uma luz que pisca).": "Turn the device on and put it in pairing mode (it usually has an ON switch and a blinking light).", "No telemóvel, abre Definições → Bluetooth → Emparelhar novo dispositivo e escolhe-o. Os botões de selfie chamam-se muitas vezes \"AB Shutter3\". Se for USB, liga-o com um adaptador OTG.": "On the phone, open Settings → Bluetooth → Pair new device and pick it. Selfie buttons are often called \"AB Shutter3\". If it's USB, connect it with an OTG adapter.", "Volta a este ecrã e carrega no botão (ou na tecla) que queres usar.": "Come back to this screen and press the button (or key) you want to use.", "Num teclado, escolhe teclas que não uses para escrever: enquanto estiver adicionado, as teclas que vêm dele são do marcador.": "On a keyboard, pick keys you don't type with: while it's added, its keys belong to the scoreboard.", "Instala o Gadgetbridge (F-Droid) e liga lá o relógio ou a pulseira. A app do fabricante (Zepp, Mi Fitness…) não pode estar ligada ao mesmo tempo.": "Install Gadgetbridge (F-Droid) and pair the watch or band there. The maker's app (Zepp, Mi Fitness…) can't be connected at the same time.", "No Gadgetbridge, abre as definições do aparelho → Ações do botão (Button actions) e ativa a ação do botão. Os Amazfit e as Mi Band têm esta opção; noutros modelos depende.": "In Gadgetbridge, open the device settings → Button actions and turn the button action on. Amazfit and Mi Band have this option; on other models it depends.", "Põe o outro aparelho na mesma rede que este telemóvel. O mais simples é ligar o hotspot neste telemóvel e ligar o outro a ele.": "Put the other device on the same network as this phone. The easiest way is to turn on this phone's hotspot and connect the other one to it.", "Qualquer telemóvel, tablet ou relógio com browser": "Any phone, tablet or watch with a browser", "Abre este endereço: aparecem três botões grandes e o resultado.": "Open this address: three big buttons and the score show up.", "Página": "Page", "iPhone e Apple Watch": "iPhone and Apple Watch", "Na app Atalhos, cria um atalho para cada ação com \"Obter conteúdo do URL\" e um destes endereços. Em cada atalho, ativa \"Mostrar no Apple Watch\".": "In the Shortcuts app, create a shortcut for each action with \"Get Contents of URL\" and one of these addresses. In each shortcut, turn on \"Show on Apple Watch\".", "Android, Wear OS, botões Flic, Home Assistant, Stream Deck…": "Android, Wear OS, Flic buttons, Home Assistant, Stream Deck…", "Serve qualquer app ou aparelho que consiga abrir um endereço (pedido HTTP GET), por exemplo as apps HTTP Shortcuts ou Tasker. Usa os mesmos três endereços.": "Any app or device that can open an address (HTTP GET request) works, for example the HTTP Shortcuts or Tasker apps. Use the same three addresses.", "Para testar, abre um dos endereços: aparece aqui um ✓.": "To test, open one of the addresses: a ✓ shows up here.", "Endereços": "Addresses", "Já está ligado? Carrega num botão do aparelho e ele é reconhecido.": "Already connected? Press a button on the device and it will be recognised.", "\"Ponto da equipa\" marca para esta equipa e \"Ponto do adversário\" para a outra. No jogo, a tua equipa é o par onde estás. Podes mudar depois, no cartão do dispositivo.": "\"Team point\" scores for this team and \"Opponent point\" for the other one. In the match, your team is the pair you're in. You can change it later on the device card.", "Ponto da equipa": "Team point", "Ponto do adversário": "Opponent point", "Ponto para a equipa deste dispositivo": "Point for this device's team", "Ponto para a equipa adversária": "Point for the other team", "Desfazer o último ponto": "Undo the last point", "Comando Bluetooth": "Bluetooth controller", "8BitDo Micro, comando de consola ou de telemóvel": "8BitDo Micro, console or phone controller", "Botão de selfie": "Selfie button", "comando de fotos, apresentador ou teclado Bluetooth": "camera remote, presenter or Bluetooth keyboard", "Relógio Amazfit": "Amazfit watch", "Bip e outros relógios ligados ao Gadgetbridge": "Bip and other watches paired with Gadgetbridge", "Apple Watch": "Apple Watch", "com os Atalhos do iPhone, pela rede Wi-Fi": "with iPhone Shortcuts, over Wi-Fi", "atalho Ponto": "Point shortcut", "atalho Adversário": "Opponent shortcut", "atalho Desfazer": "Undo shortcut", "volume +": "volume +", "volume −": "volume −", "Remover {0}": "Remove {0}", "Par {0}": "Pair {0}", "Ver endereços": "Show addresses", "Mudar botões": "Change buttons", "Adicionar dispositivo": "Add device", "Lugar {0} de {1}": "Slot {0} of {1}", "Carrega num botão de um dispositivo para o testar: a ação acende no cartão. Podes ter até 4, um por jogador, e vários da mesma equipa.": "Press a button on a device to test it: the action lights up on its card. You can have up to 4, one per player, and several on the same team.", "Liga até 4 comandos ou relógios, um por jogador. Cada um marca pontos para a sua equipa, para a adversária ou desfaz o último ponto.": "Connect up to 4 controllers or watches, one per player. Each one scores for its team, for the other team, or undoes the last point.", "Remover {0}?": "Remove {0}?", "Deixa de marcar pontos. Podes voltar a adicioná-lo quando quiseres.": "It will stop scoring points. You can add it again whenever you like.", "Remover": "Remove", "Liga o comando em modo de emparelhamento: normalmente mantém carregado o botão de emparelhar (ou START) até a luz piscar depressa.": "Put the controller in pairing mode: usually hold the pair button (or START) until the light blinks fast.", "Se o comando tiver vários modos, escolhe o de comando para Android (no 8BitDo Micro, o interruptor em A).": "If the controller has several modes, pick the Android controller mode (on the 8BitDo Micro, the switch on A).", "No telemóvel, abre Definições → Bluetooth → Emparelhar novo dispositivo e escolhe o comando.": "On the phone, open Settings → Bluetooth → Pair new device and pick the controller.", "Volta a este ecrã e carrega em qualquer botão do comando.": "Come back to this screen and press any button on the controller.", "Liga o botão (costuma ter um interruptor ON) e espera que a luz pisque.": "Turn the button on (it usually has an ON switch) and wait for the light to blink.", "No telemóvel, abre Definições → Bluetooth → Emparelhar novo dispositivo e escolhe-o. Muitas vezes chama-se \"AB Shutter3\".": "On the phone, open Settings → Bluetooth → Pair new device and pick it. It is often called \"AB Shutter3\".", "Volta a este ecrã e carrega no botão.": "Come back to this screen and press the button.", "Instala o Gadgetbridge (F-Droid) e liga lá o relógio. A app Zepp não pode estar ligada ao relógio ao mesmo tempo.": "Install Gadgetbridge (F-Droid) and pair the watch there. The Zepp app can't be connected to the watch at the same time.", "No Gadgetbridge, abre as definições deste relógio → Ações do botão (Button actions) e ativa a ação do botão.": "In Gadgetbridge, open this watch's settings → Button actions and turn the button action on.", "Na mensagem de broadcast deixa o valor que já lá está:": "Leave the broadcast message as it is:", "Na mensagem de broadcast escreve exatamente (é o que distingue este relógio dos outros):": "Set the broadcast message to exactly this (it's what tells this watch apart from the others):", "Volta a este ecrã e carrega no botão do relógio.": "Come back to this screen and press the watch button.", "Põe os dois telemóveis na mesma rede. O mais simples é ligar o hotspot neste telemóvel e ligar o iPhone a ele.": "Put both phones on the same network. The easiest way is to turn on this phone's hotspot and connect the iPhone to it.", "No iPhone, abre a app Atalhos e cria um atalho para cada ação que quiseres, com a ação \"Obter conteúdo do URL\" e um destes endereços:": "On the iPhone, open the Shortcuts app and create a shortcut for each action you want, with the \"Get Contents of URL\" action and one of these addresses:", "Ponto": "Point", "Adversário": "Opponent", "Em cada atalho, abre os detalhes (ícone ⓘ) e ativa \"Mostrar no Apple Watch\". Na primeira vez, escolhe \"Permitir sempre\".": "In each shortcut, open the details (ⓘ icon) and turn on \"Show on Apple Watch\". The first time, choose \"Always Allow\".", "Para testar, abre um dos endereços no Safari do iPhone: aparece aqui um ✓.": "To test, open one of the addresses in Safari on the iPhone: a ✓ shows up here.", "Endereços do Apple Watch": "Apple Watch addresses", "Que dispositivo queres ligar?": "Which device do you want to connect?", "Já está ligado? Carrega num botão do comando ou do relógio e ele é reconhecido.": "Already connected? Press a button on the controller or watch and it will be recognised.", "Ligar: {0}": "Connect: {0}", "Encontrado: {0}": "Found: {0}", "À espera do botão do relógio…": "Waiting for the watch button…", "À espera de um botão…": "Waiting for a button…", "No relógio, 1 toque, 2 toques e toque longo contam como botões diferentes. 2 e 3 toques são menos fiáveis.": "On the watch, 1 press, 2 presses and a long press count as different buttons. 2 and 3 presses are less reliable.", "Carrega no botão para": "Press the button for", "sem botão": "no button", "Sem botão para esta": "No button for this", "De que equipa é?": "Which team is it on?", "\"Ponto da equipa\" marca para esta equipa e \"Ponto do adversário\" para a outra. Podes mudar depois, no cartão do dispositivo.": "\"Team point\" scores for this team and \"Opponent point\" for the other one. You can change it later on the device card.", "Nome do dispositivo": "Device name", "Pronto!": "Done!", "Escolhe pelo menos um botão.": "Choose at least one button.", "Esse já está adicionado: {0}.": "That one is already added: {0}.", "Esse botão já é para: {0}.": "That button is already for: {0}.", "1 dispositivo": "1 device", "{0} dispositivos": "{0} devices", "Teclado": "Keyboard", "Resultado no relógio": "Score on the watch", "Nos relógios ligados ao Gadgetbridge, o resultado aparece no pulso a cada ponto.": "On watches paired with Gadgetbridge, the score shows on the wrist after every point.", "Pausa": "Pause", "Continuar": "Resume", "Trocar lados": "Swap sides", "Escolham o lado e quem serve": "Pick sides and who serves", "Serve": "Serves", "Trocar lados": "Swap sides", "Ainda sem jogos": "No matches yet", "{0}% vitórias": "{0}% won", "Toca num jogador para ver como tem jogado. Os nomes novos que usares ao começar um jogo também entram aqui.": "Tap a player to see how they have been playing. New names you use when starting a match are added here too.", "Ainda não há jogadores. Adiciona os teus parceiros e adversários habituais.": "No players yet. Add your usual partners and opponents.", "Jogados": "Played", "Vitórias": "Wins", "Aproveitamento": "Win rate", "Melhor parceiro": "Best partner", "Juntos: {0} V · {1} D": "Together: {0} W · {1} L", "Últimos jogos": "Recent matches", "V": "W", "D": "L", "com {0}": "with {0}", "vs {0}": "vs {0}", "Os jogos aparecem aqui assim que jogares com este nome.": "Matches show up here once you play under this name.", "Jogar com {0}": "Play with {0}", "Tirar {0} da lista?": "Remove {0} from the list?", "Tirar da lista": "Remove from list", "Repetir equipas": "Same teams again", "Novo": "New", "Baralhar pares": "Shuffle pairs", "Tudo pronto. Toca num lugar para o mudar.": "All set. Tap a spot to change it.", "Toca num jogador para o pôr no lugar assinalado.": "Tap a player to put them in the highlighted spot.", "Ecrã vertical": "Portrait screen", "Serve {0}": "{0} to serve", "Jogar!": "Play!"};
+// T('Portuguese text {0}', value) returns the text in the selected language.
+Object.assign(EN,{
+  'Usa uma rede Wi-Fi de confiança ou o hotspot deste telemóvel. Mantém o endereço e o código privados.':
+    'Use a trusted Wi-Fi network or this phone’s hotspot. Keep the link and access code private.',
+  'Atalhos do iPhone e outras automações':'iPhone Shortcuts and other automations',
+  'Usa POST para marcar ou desfazer e GET para ler o resultado. Envia o cabeçalho Authorization indicado abaixo em cada pedido.':
+    'Use POST to score or undo, and GET to read the score. Send the Authorization header shown below with every request.',
+  'Nos Atalhos, usa "Obter conteúdo do URL". Para usar no relógio, ativa "Mostrar no Apple Watch".':
+    'In Shortcuts, use "Get Contents of URL". To use it on your watch, enable "Show on Apple Watch".',
+  'Para testar, abre a página no navegador ou corre um atalho. Aparece aqui um ✓.':
+    'Open the page in a browser or run a shortcut to test. A check mark appears here.',
+  'Resultado':'Score',
+  'Renovar acesso':'Renew access',
+  'Renovar acesso?':'Renew access?',
+  'Ver código de emparelhamento':'Show pairing code',
+  'Escolhe “Enviar broadcast” e usa esta ação privada:':'Choose “Send broadcast” and enter this private action:',
+  'O emparelhamento anterior deixa de funcionar imediatamente.':'The previous pairing will stop working immediately.',
+  'O endereço e o código anteriores deixam de funcionar imediatamente.':
+    'The previous link and access code will stop working immediately.',
+  'Ligação confirmada. Conclui a configuração no marcador.':
+    'Connection confirmed. Finish setup on the scoreboard.'
+});
+const T=(t,...a)=>(LANG==='en'&&EN[t]!==undefined?EN[t]:t).replace(/\{(\d)\}/g,(m,i)=>a[i]);
+const LOC=LANG==='en'?'en-GB':'pt-PT';
+// Translate the static HTML text nodes and attributes into the selected language.
+function applyLang(){
+  document.documentElement.lang=LANG==='en'?'en':'pt-PT';
+  document.title=T(document.title);
+  if(LANG!=='en')return;
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  for(let n;(n=w.nextNode());){
+    const k=n.nodeValue.replace(/\s+/g,' ').trim();
+    if(k&&EN[k]!==undefined&&n.parentElement.closest('script,style')===null)n.nodeValue=n.nodeValue.replace(/\S[\s\S]*\S|\S/,EN[k]);
+  }
+  for(const el of document.querySelectorAll('[placeholder],[aria-label],[title]'))
+    for(const a of ['placeholder','aria-label','title'])if(el.hasAttribute(a)&&EN[el.getAttribute(a)]!==undefined)el.setAttribute(a,EN[el.getAttribute(a)]);
+}
+applyLang();
+const def=()=>({names:[T('Nós'),T('Eles')],mode:'ouro',third:'set',auto:false,first:0,sets:[],g:[0,0],p:[0,0],tb:0,tbf:0,du:0,sv:0,win:null,note:'',asked:false,id:Date.now(),players:[['',''],['','']],gl:[],cur:[]});
+let S=null,H=[],R=[];
+try{S=JSON.parse(localStorage.getItem(K));H=JSON.parse(localStorage.getItem(K+'-h'))||[]}catch(e){}
+if(!S||!Array.isArray(S.g))S=def();
+if(!S.swapNote&&S.note==='Trocar de campo')S.note='';
+if(!S.id)S.id=Date.now();
+// Update the default team names when the language changes.
+{const D={pt:['Nós','Eles'],en:['Us','Them']},o=D[LANG==='en'?'pt':'en'],t=D[LANG];for(const i of [0,1])if(S.names[i]===o[i])S.names[i]=t[i]}
+delete S.off;
+if(!S.players)S.players=[['',''],['','']];if(!S.gl)S.gl=[];if(!S.cur)S.cur=[];
+const save=()=>{try{H=H.slice(-200);localStorage.setItem(K,JSON.stringify(S));localStorage.setItem(K+'-h',JSON.stringify(H))}catch(e){}record()};
+// Match history stores the latest score for each match ID (S.id).
+const HK=K+'-hist';
+const loadHist=()=>{try{return JSON.parse(localStorage.getItem(HK))||[]}catch(e){return []}};
+const matchEntry=()=>({id:S.id,names:[...S.names],players:S.players,sets:S.sets,g:[...S.g],tb:S.tb?[...S.p]:null,sup:S.tb===10,win:S.win,
+  gl:S.gl,cur:S.cur,live:S.tb?S.p[0]+'-'+S.p[1]:lab(0)+'-'+lab(1),sv:server()});
+function record(){
+  let L=loadHist();const i=L.findIndex(x=>x.id===S.id);
+  const any=S.sets.length||S.tb||S.g[0]+S.g[1]+S.p[0]+S.p[1];
+  if(!any){if(i>=0)L.splice(i,1)}
+  else{
+    const e=matchEntry();
+    if(i>=0)L[i]=e;else L.unshift(e);
+  }
+  try{localStorage.setItem(HK,JSON.stringify(L))}catch(e){}
+}
+const $=id=>document.getElementById(id);
+const won=t=>S.sets.filter(s=>s.g[t]>s.g[1-t]).length;
+const W=['zero','quinze','trinta','quarenta'];
+
+function endSet(entry){
+  S.sets.push(entry);S.g=[0,0];S.p=[0,0];S.du=0;
+  const t=entry.g[0]>entry.g[1]?0:1;
+  if(won(t)===2){S.win=t;return}
+  if(S.sets.length===2&&S.third==='super'){S.tb=10;S.tbf=S.sv}
+}
+const SWN=()=>S.swapNote?'Trocar de campo':'';
+function game(t){
+  const o=1-t;
+  if(S.tb){
+    const tp=[...S.p],sup=S.tb===10;S.tb=0;S.sv=1-S.tbf;
+    if(sup)endSet({g:t?[0,1]:[1,0],tb:tp,sup:1});
+    else{S.g[t]++;endSet({g:[...S.g],tb:tp});S.note=SWN()}
+    return;
+  }
+  S.g[t]++;S.p=[0,0];S.du=0;S.sv=1-S.sv;
+  const g=S.g;
+  if((g[0]+g[1])%2)S.note=SWN();
+  if(g[t]>=6&&g[t]-g[o]>=2)endSet({g:[...g]});
+  else if(g[0]===6&&g[1]===6){S.tb=7;S.tbf=S.sv}
+}
+function point(t){
+  if(S.win!==null||counting())return;
+  H.push(JSON.stringify(S));R=[];S.note='';
+  const b4={ns:S.sets.length,g:[...S.g],tb:S.tb,sv:server()};
+  const o=1-t;
+  if(S.tb){
+    S.p[t]++;const n=S.p[0]+S.p[1];
+    if(S.p[t]>=S.tb&&S.p[t]-S.p[o]>=2)game(t);
+    else if(n%6===0)S.note=SWN();
+  }else{
+    const a=S.p[t],b=S.p[o];
+    if(a===3&&b===3){if(S.mode==='ouro'||(S.mode==='star'&&S.du>=3))game(t);else S.p[t]=4}
+    else if(a===4)game(t);
+    else if(b===4){S.p=[3,3];S.du++}
+    else{S.p[t]++;if(S.p[t]===4)game(t);else if(S.p[0]===3&&S.p[1]===3)S.du=1}
+  }
+  logPoint(t,b4);
+  try{window.Android?Android.vibrate(25):navigator.vibrate&&navigator.vibrate(25)}catch(e){}
+  save();render();
+  const el=$('p'+t);el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');
+  const setEnd=S.sets.length!==b4.ns;
+  if(S.win!==null)celebrate('match',t);else if(setEnd)celebrate('set',t);else if(S.g[0]!==b4.g[0]||S.g[1]!==b4.g[1])celebrate('game',t);
+  wake();
+}
+// Record the score after each point. At the end of a game, record the winner and the serving team.
+function logPoint(t,b){
+  const ended=S.sets.length!==b.ns||S.g[0]!==b.g[0]||S.g[1]!==b.g[1];
+  if(!ended){S.cur.push(S.tb?S.p[0]+'-'+S.p[1]:lab(0)+'-'+lab(1));return}
+  const set=S.sets.length!==b.ns?S.sets[S.sets.length-1]:null;
+  S.gl.push({s:b.ns+1,w:t,sv:b.tb?null:b.sv,tb:b.tb||0,pts:S.cur,g:set?[...set.g]:[...S.g],tbs:b.tb&&set?set.tb:null});
+  S.cur=[];
+}
+const fresh=()=>!S.sets.length&&!S.tb&&S.g[0]+S.g[1]+S.p[0]+S.p[1]===0;
+const picking=()=>S.win===null&&fresh()&&!S.asked;
+function pickServer(t){S.first=t;S.sv=t;S.asked=true;save();render();countdown()}
+// Start counting points when the opening countdown ends.
+let cdT=[];
+const counting=()=>!$('cd').hidden;
+function cdStop(){cdT.forEach(clearTimeout);cdT=[];const c=$('cd');c.hidden=true;c.classList.remove('out')}
+function countdown(){
+  cdStop();const c=$('cd');
+  $('cdw').textContent=T('Serve {0}',pn(S.sv));
+  const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const steps=reduced?[T('Jogar!')]:['3','2','1',T('Jogar!')];
+  const show=(i)=>{
+    const n=$('cdn'),r=$('cdr'),go=i===steps.length-1;
+    n.textContent=steps[i];n.classList.toggle('go',go);
+    for(const x of [n,r]){x.classList.remove('tick');void x.offsetWidth;x.classList.add('tick')}
+    buzz(go?120:35);
+  };
+  c.hidden=false;show(0);
+  steps.forEach((_,i)=>{if(i)cdT.push(setTimeout(()=>show(i),i*600))});
+  const end=steps.length*600;
+  cdT.push(setTimeout(()=>c.classList.add('out'),end));
+  cdT.push(setTimeout(cdStop,end+350));
+}
+// Highlight the service box diagonally opposite the server, where the ball must land.
+const landQ=matchMedia('(orientation:landscape) and (min-width:640px)');
+function drawServe(){
+  const m=$('srvmap');
+  // Use the hidden attribute for the SVG element.
+  if(S.win!==null||picking()){m.setAttribute('hidden','');return}
+  m.removeAttribute('hidden');
+  const sv=server(), firstT=S.swap?1:0, srvLeft=sv===firstT;
+  const right=(S.p[0]+S.p[1])%2===0;               // The server's right-hand side.
+  // Court coordinates in metres in landscape: x is the length (0–20) and y is the width (0–10).
+  const yr=(isLeftHalf,r)=>isLeftHalf===r?[5,10]:[0,5];
+  const ry=yr(!srvLeft,right);
+  const box=srvLeft?[10,ry[0],6.95,5]:[3.05,ry[0],6.95,5];
+  let B=box,vb='0 0 20 10';
+  if(!landQ.matches){                                // In portrait, rotate (x, y) to (10 - y, x).
+    B=[10-box[1]-box[3],box[0],box[3],box[2]];vb='0 0 10 20';
+  }
+  m.setAttribute('viewBox',vb);
+  {const r=$('srvbox');r.setAttribute('x',B[0]);r.setAttribute('y',B[1]);r.setAttribute('width',B[2]);r.setAttribute('height',B[3])}
+}
+landQ.addEventListener('change',()=>drawServe());
+function server(){
+  if(S.tb){const n=S.p[0]+S.p[1];return Math.floor((n+1)/2)%2?1-S.tbf:S.tbf}
+  return S.sv;
+}
+function lab(t){
+  if(S.tb)return String(S.p[t]);
+  const a=S.p[t],b=S.p[1-t];
+  if(a===4)return 'AD';if(b===4)return '40';return ['0','15','30','40'][a];
+}
+function decisive(){return !S.tb&&S.p[0]===3&&S.p[1]===3&&(S.mode==='ouro'||(S.mode==='star'&&S.du>=3))}
+// Show the players' names during a match, falling back to the team name if no players are selected.
+const pn=t=>{const p=(S.players&&S.players[t]||[]).filter(Boolean);return p.length?p.join(' / '):S.names[t]};
+const winTxt=n=>n===T('Nós')?T('Ganhámos!'):T('{0} ganham!',n);
+const wonTxt=n=>n===T('Nós')?T('ganhámos'):T('{0} ganharam',n);
+function callShort(){
+  const s=server(),r=1-s;
+  if(S.tb)return S.p[s]+'-'+S.p[r];
+  const a=S.p[s],b=S.p[r];
+  if(a===4||b===4)return T('Vantagem {0}',pn(a===4?s:r));
+  if(a===3&&b===3)return T('Iguais');
+  return lab(s)+'-'+lab(r);
+}
+let flashT=0;
+function fillFlash(){
+  const L=S.swap?1:0;
+  $('fp0').textContent=lab(L);$('fp1').textContent=lab(1-L);
+  fitFlash();
+}
+// Measure at 100 px and scale the digits to fill the available space.
+function fitFlash(){
+  const f=$('fs');if($('flash').hidden)return;
+  f.style.fontSize='100px';
+  const r=f.getBoundingClientRect();
+  const k=Math.min(innerWidth*0.96/r.width,innerHeight*0.96/r.height);
+  f.style.fontSize=(100*k)+'px';
+}
+addEventListener('resize',fitFlash);
+function flash(){
+  if(S.win!==null)return;
+  $('flash').hidden=false;fillFlash();clearTimeout(flashT);
+  flashT=setTimeout(()=>{$('flash').hidden=true},2000);
+}
+// The score overlay shows large digits for two seconds without audio.
+const sayShow=flash;
+let wl=null;
+// Keep the screen awake on the match screen. Menus follow the phone's normal screen timeout.
+const inGame=()=>$('home').hidden;
+async function wake(){try{if(!wl&&navigator.wakeLock&&inGame()){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
+function screenOn(on){
+  try{window.Android&&typeof Android.keepOn==='function'&&Android.keepOn(on)}catch(e){}
+  if(on)wake();else if(wl){const w=wl;wl=null;w.release().catch(()=>{})}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
+
+const MODEH={ouro:'O ponto seguinte decide o jogo. Quem recebe escolhe o lado.',vant:'É preciso ganhar dois pontos seguidos.',star:'As duas primeiras iguais jogam-se com vantagem; à terceira, o ponto seguinte decide o jogo.'};
+function render(){
+  const sv=server();
+  for(const t of [0,1]){
+    $('n'+t).textContent=pn(t);
+    $('p'+t).textContent=lab(t);
+    $('p'+t).classList.toggle('gold',decisive());
+    $('t'+t).classList.toggle('serve',S.win===null&&sv===t);
+    $('t'+t).setAttribute('aria-label',T('Ponto para {0}',pn(t)));
+    $('f'+t).textContent=S.names[t];
+  }
+  const setN=Math.min(S.sets.length+1,3);
+  const mode=T({ouro:'ponto de ouro',vant:'vantagens',star:'star point'}[S.mode]);
+  $('pill').textContent=S.win!==null?T('Jogo terminado'):T('Set {0} · {1}',setN,mode);
+  // Show End Match during play. After the winning point, use Done to leave.
+  $('endbig').hidden=S.win!==null;
+  if(!$('home').hidden)homeUI();
+  const side=T((S.p[0]+S.p[1])%2?'esquerdo':'direito');
+  $('srv').textContent=S.win!==null?'':T('Serviço: {0} · lado {1}',pn(sv),side);
+  $('call').textContent=S.win!==null?'':callShort();
+  let note=S.note;
+  if(!note&&S.tb&&S.p[0]+S.p[1]===0)note=S.tb===10?T('Super tie-break até 10'):T('Tie-break até 7');
+  if(!note&&!picking()&&!H.length&&!S.sets.length&&S.p[0]+S.p[1]+S.g[0]+S.g[1]===0)note=T('Toca na metade do par que ganhou o ponto');
+  $('note').textContent=T(note);
+  $('note').classList.toggle('tap',note==='Trocar de campo');
+  const sw=!!S.swap,L=sw?1:0,Rt=1-L;
+  // List games and previous sets in the centre panel in the same team order as the scoreboard.
+  $('ml').textContent=T(S.tb===10?'Super tie-break':S.tb?'Tie-break · jogos':'Jogos');
+  $('gL').textContent=S.g[L];$('gR').textContent=S.g[Rt];
+  $('ms').innerHTML=S.sets.length?T('Sets {0}','')+S.sets.map(x=>{
+    const v=t=>Number(x.sup?x.tb[t]:x.g[t]);
+    return v(L)+'-'+v(Rt)+(x.tb&&!x.sup?'<sup>('+Math.min(Number(x.tb[0]),Number(x.tb[1]))+')</sup>':'');
+  }).join(' · '):'';
+  $('mid').hidden=S.win!==null||picking();
+  document.querySelector('.court').classList.toggle('swap',sw);
+  $('t0').classList.toggle('first',!sw);$('t0').classList.toggle('second',sw);
+  $('t1').classList.toggle('first',sw);$('t1').classList.toggle('second',!sw);
+  $('undo').disabled=!H.length;$('undobig').disabled=!H.length;
+  $('redo').disabled=!R.length;
+  $('hud').hidden=picking()||S.win!==null;
+  if(!$('menu').hidden)pauseUI();
+  for(const[id,val]of[['mode',S.mode],['third',S.third],['first',String(S.first)]])
+    for(const b of $(id).querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===val);
+  $('modehint').textContent=T(MODEH[S.mode]);
+  $('swapnote').checked=!!S.swapNote;$('watch').checked=watchOn;
+  $('winbox').hidden=S.win===null||!$('home').hidden;
+  $('pick').hidden=!picking();document.querySelector('.court').classList.toggle('picking',picking());
+  if(liveMatch&&!$('matchsheet').hidden)showMatch(matchEntry(),false);
+  fitPts();
+  $('pkn0').textContent=pn(0);$('pkn1').textContent=pn(1);$('pick').classList.toggle('swap',sw);
+  drawServe();
+  if(!$('flash').hidden)S.win!==null?($('flash').hidden=true):fillFlash();
+  if(S.win!==null){
+    $('wt').textContent=S.names[S.win]===T('Nós')?T('Ganhámos!'):T('{0} ganham!',pn(S.win));
+    $('ws').textContent=S.sets.map(x=>x.sup?x.tb[0]+'-'+x.tb[1]:x.g[0]+'-'+x.g[1]).join('   ');
+  }
+  watchSync();
+}
+const keepCfg=()=>({names:S.names,players:S.players,mode:S.mode,third:S.third,first:S.first,swap:S.swap,swapNote:S.swapNote});
+// ===== Game, set, and match celebrations keep touch and controller input active =====
+const AK=K+'-anim';
+const animOn=()=>{try{return localStorage.getItem(AK)!=='0'}catch(e){return true}};
+let celT=0;
+function clearCel(){clearTimeout(celT);$('celset').hidden=true;for(const x of document.querySelectorAll('.celgame'))x.remove();$('confetti').innerHTML=''}
+function celebrate(kind,t){
+  if(kind==='match'){buzz(400);if(animOn())confetti();return}
+  if(kind==='set'){
+    buzz(250);if(!animOn())return;
+    clearCel();const x=S.sets[S.sets.length-1],sc=x.sup?x.tb:x.g;
+    $('csl').textContent=x.sup?T('Super tie-break'):T('Set {0}',S.sets.length);
+    $('csn').textContent=pn(t);$('css').textContent=sc[t]+'-'+sc[1-t];
+    const c=$('celset');c.hidden=false;fitText($('csn'),.4,true);c.style.animation='none';void c.offsetWidth;c.style.animation='';
+    celT=setTimeout(()=>{c.hidden=true},2400);return;
+  }
+  buzz(90);if(!animOn())return;
+  for(const x of document.querySelectorAll('.celgame'))x.remove();
+  const el=document.createElement('div');el.className='celgame';el.setAttribute('aria-hidden','true');
+  el.innerHTML='<span>'+esc(T('Jogo'))+'</span><b>'+esc(pn(t))+'</b>';
+  $('t'+t).appendChild(el);fitText(el.querySelector('b'),.4,true);setTimeout(()=>el.remove(),1450);
+  // Animate the winning team's game count in the centre panel.
+  const g=$((S.swap?1:0)===t?'gL':'gR');g.classList.remove('pop');void g.offsetWidth;g.classList.add('pop');
+}
+// Confetti uses yellow balls and strips in the court colours.
+function confetti(){
+  const c=$('confetti');c.innerHTML='';
+  const C=['#e2f43c','#ffffff','#5b8cff','#e2f43c','#2bd19a'];
+  let h='';
+  for(let i=0;i<42;i++){
+    const ball=i%3===0,col=C[i%C.length],x=Math.random()*100,d=(Math.random()*.9).toFixed(2),du=(2.2+Math.random()*1.6).toFixed(2),r=Math.round(Math.random()*720-360),dx=Math.round(Math.random()*120-60);
+    h+='<i class="'+(ball?'cb':'cs')+'" style="left:'+x+'%;--c:'+col+';--r:'+r+'deg;--dx:'+dx+'px;animation-delay:'+d+'s;animation-duration:'+du+'s"></i>';
+  }
+  c.innerHTML=h;setTimeout(()=>{c.innerHTML=''},4200);
+}
+function undo(){
+  clearCel();
+  if(!H.length)return;
+  R.push(JSON.stringify(S));
+  S=Object.assign(JSON.parse(H.pop()),keepCfg());save();render();
+}
+function redo(){
+  if(!R.length)return;clearCel();
+  H.push(JSON.stringify(S));
+  S=Object.assign(JSON.parse(R.pop()),keepCfg());save();render();
+}
+// Start with a new match ID and empty undo, redo, and point logs. Keep the names and rules.
+function resetMatch(){
+  clearCel();cdStop();H=[];R=[];
+  S=Object.assign(def(),keepCfg(),{sv:S.first});save();render();
+}
+// ===== Navigation between the home screen, secondary screens, and the match =====
+const ORK=K+'-orient';
+const orientPref=()=>{try{return localStorage.getItem(ORK)||'h'}catch(e){return 'h'}};
+function orientUI(){for(const b of $('orient').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===orientPref())}
+$('orient').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(!v)return;
+  try{localStorage.setItem(ORK,v)}catch(x){}orientUI();if($('home').hidden)setBig(v==='h')});
+const PAGES=['team','remote','histsheet','sheet'];
+$('anim').checked=animOn();
+$('anim').addEventListener('change',e=>{try{localStorage.setItem(AK,e.target.checked?'1':'0')}catch(x){}});
+for(const b of $('lang').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===LANG);
+$('lang').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(!v||v===LANG)return;
+  try{localStorage.setItem(LK,v)}catch(x){}sessionStorage.setItem('padel-reopen','sheet');location.reload()});
+function openPage(id){$(id).hidden=false;requestAnimationFrame(()=>$(id).querySelector('.back').focus({preventScroll:true}))}
+function closePage(id){
+  $(id).hidden=true;
+  if(!$('home').hidden)homeUI();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('.back[data-page]');if(b)closePage(b.dataset.page)});
+function enterGame(){closeMenu();$('home').hidden=true;$('home').classList.remove('drop');setBig(orientPref()==='h');render();screenOn(true)}
+function showHome(){
+  closeMenu();$('home').hidden=false;screenOn(false);
+  try{window.Android&&Android.setBig(false)}catch(e){}
+  homeUI();render();
+}
+function homeUI(){
+  const ongoing=S.win===null&&!fresh();
+  $('playt').textContent=T(ongoing?'Continuar jogo':'Começar jogo');
+  $('plays').textContent=ongoing?T('{0} {1}-{2} {3} em jogos, {4}',S.names[0],S.g[0],S.g[1],S.names[1],S.tb?S.p[0]+'-'+S.p[1]:lab(0)+'-'+lab(1))+(S.sets.length?T(', set {0}',S.sets.length+1):''):T('Escolhe quem joga e quem serve');
+  $('playend').hidden=!ongoing;
+  const n=loadPl().length;$('teamct').textContent=n?(n===1?T('1 jogador'):T('{0} jogadores',n)):T('Sem jogadores');
+  const h=loadHist().filter(e=>!(e.id===S.id&&S.win===null)).length;$('histct').textContent=h?(h===1?T('1 jogo'):T('{0} jogos',h)):'';
+  $('remct').textContent=DEVS.length?(DEVS.length===1?T('1 dispositivo'):T('{0} dispositivos',DEVS.length)):'';
+  const me=myName();if(document.activeElement!==$('me'))$('me').value=me;$('hav').textContent=me?ini(me):'?';
+}
+$('goplay').addEventListener('click',()=>{S.win===null&&!fresh()?enterGame():openStart()});
+$('playend').addEventListener('click',()=>askEnd());
+$('goteam').addEventListener('click',()=>{plUI();openPage('team')});
+$('goremote').addEventListener('click',()=>{devUI();$('watch').checked=watchOn;openPage('remote')});
+$('gohist').addEventListener('click',()=>showHist());
+$('goset').addEventListener('click',()=>$('cfg').click());
+// Store player information locally and start with empty fields on a new installation.
+const PLK=K+'-players',MEK=K+'-me';
+const loadPl=()=>{try{return JSON.parse(localStorage.getItem(PLK))||[]}catch(e){return []}};
+const savePl=L=>{try{localStorage.setItem(PLK,JSON.stringify(L))}catch(e){}};
+const myName=()=>{try{return localStorage.getItem(MEK)||''}catch(e){return ''}};
+const same=(a,b)=>a.toLocaleLowerCase('pt')===b.toLocaleLowerCase('pt');
+function addPl(n){n=n.trim();if(!n||same(n,myName()))return;const L=loadPl();if(!L.some(x=>same(x,n))){L.push(n);L.sort((a,b)=>a.localeCompare(b,'pt'));savePl(L)}}
+const ini=n=>(n.trim()[0]||'?').toLocaleUpperCase('pt');
+const TRASH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+// Use ball yellow for the current player and a stable colour derived from the name for other players.
+const AVC=['#1c4fd4','#0d7f62','#c2410c','#7c3aed','#be185d','#0e7490','#4d7c0f'];
+const isMe=n=>{const me=myName();return !!me&&!!n&&same(n,me)};
+function avHTML(n){
+  if(isMe(n))return '<span class="av me">'+esc(ini(n))+'</span>';
+  let h=0;for(const c of n.toLocaleLowerCase('pt'))h=(h*31+c.charCodeAt(0))|0;
+  return '<span class="av c" style="background:'+AVC[Math.abs(h)%AVC.length]+'">'+esc(ini(n))+'</span>';
+}
+// Calculate player statistics from past matches, excluding the match in progress.
+function plStats(n){
+  const r={g:0,w:0,d:0,mates:{},last:[]};
+  for(const e of loadHist()){
+    if(!e.players||isLive(e))continue;
+    const t=[0,1].find(t=>(e.players[t]||[]).some(x=>x&&same(x,n)));if(t===undefined)continue;
+    const res=e.win===null?null:e.win===t,mate=e.players[t].find(x=>x&&!same(x,n));
+    r.g++;if(res!==null)r.d++;if(res)r.w++;
+    if(mate){const k=mate.toLocaleLowerCase('pt'),m=r.mates[k]=r.mates[k]||{n:mate,g:0,w:0};m.g++;if(res)m.w++}
+    r.last.push({e,t,res});
+  }
+  r.best=Object.values(r.mates).sort((a,b)=>b.w-a.w||b.g-a.g)[0]||null;
+  return r;
+}
+const pct=s=>s.d?Math.round(100*s.w/s.d):null;
+const statLine=s=>!s.g?T('Ainda sem jogos'):(s.g===1?T('1 jogo'):T('{0} jogos',s.g))+(s.d?' · '+T('{0}% vitórias',pct(s)):'');
+const CHEV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+function plUI(){
+  const me=myName(),all=[...(me?[me]:[]),...loadPl().filter(n=>!isMe(n))];
+  $('plist').innerHTML=all.map(n=>'<li><button class="pli" data-n="'+esc(n)+'">'+avHTML(n)+'<span class="pcol2"><b>'+esc(n)+(isMe(n)?'<small>'+T('tu')+'</small>':'')+'</b><small>'+statLine(plStats(n))+'</small></span>'+CHEV+'</button></li>').join('');
+  $('plhint').textContent=T(all.length>1?'Toca num jogador para ver como tem jogado. Os nomes novos que usares ao começar um jogo também entram aqui.':'Ainda não há jogadores. Adiciona os teus parceiros e adversários habituais.');
+  if(document.activeElement!==$('me'))$('me').value=me;
+  $('hav').textContent=me?ini(me):'?';
+}
+$('addpl').addEventListener('click',()=>{addPl($('newpl').value);$('newpl').value='';plUI();homeUI();$('newpl').focus()});
+$('newpl').addEventListener('keydown',e=>{if(e.key==='Enter')$('addpl').click()});
+$('plist').addEventListener('click',e=>{const c=e.target.closest('.pli');if(c)showPl(c.dataset.n)});
+// Show statistics, best partner, and recent matches. The profile can also start a match with this player.
+let plCur='';
+const scoreFor=(e,t)=>{const v=(e.sets||[]).map(x=>{const a=x.sup?x.tb:x.g;return a[t]+'-'+a[1-t]});if(e.win===null)v.push(e.g[t]+'-'+e.g[1-t]);return v.join(' ')};
+const pairTxt=(e,t)=>{const p=(e.players&&e.players[t]||[]).filter(Boolean);return p.length?p.join(' & '):e.names[t]};
+function showPl(n){
+  plCur=n;const s=plStats(n),me=isMe(n);
+  $('pfh').innerHTML=avHTML(n)+'<div><h2 id="pfn">'+esc(n)+'</h2>'+(me?'<p class="hint">'+T('tu')+'</p>':'')+'</div>';
+  let h='<div class="pst"><div><b>'+s.g+'</b><span>'+T('Jogados')+'</span></div><div><b>'+s.w+'</b><span>'+T('Vitórias')+'</span></div><div><b>'+(s.d?pct(s)+'%':'–')+'</b><span>'+T('Aproveitamento')+'</span></div></div>';
+  if(s.best)h+='<p class="pmate">'+avHTML(s.best.n)+'<span>'+T('Melhor parceiro')+': <b>'+esc(s.best.n)+'</b><br><small>'+T('Juntos: {0} V · {1} D',s.best.w,s.best.g-s.best.w)+'</small></span></p>';
+  if(s.last.length)h+='<div class="prl"><h3>'+T('Últimos jogos')+'</h3>'+s.last.slice(0,5).map(({e,t,res})=>{
+    const mate=(e.players[t]||[]).find(x=>x&&!same(x,n));
+    return '<div class="pr"><i class="'+(res?'w':'')+'">'+T(res===null?'–':res?'V':'D')+'</i><span>'+(mate?T('com {0}',esc(mate))+' · ':'')+T('vs {0}',esc(pairTxt(e,1-t)))+'</span><b>'+esc(scoreFor(e,t))+'</b></div>'}).join('')+'</div>';
+  else h+='<p class="mp">'+T('Os jogos aparecem aqui assim que jogares com este nome.')+'</p>';
+  $('pfbody').innerHTML=h;
+  $('pfplay').textContent=me?T('Começar jogo'):T('Jogar com {0}',n);
+  $('pfrm').hidden=me;
+  $('plsheet').hidden=false;$('pfplay').focus({preventScroll:true});
+}
+$('pfplay').addEventListener('click',()=>{$('plsheet').hidden=true;openStart(isMe(plCur)?'':plCur)});
+$('pfrm').addEventListener('click',()=>{const n=plCur;$('plsheet').hidden=true;
+  confirmBox(T('Tirar {0} da lista?',n),T('Deixa de aparecer quando começas um jogo. Os jogos no histórico não mudam.'),T('Tirar'),()=>{savePl(loadPl().filter(x=>!same(x,n)));plUI();homeUI()})});
+$('plsheet').addEventListener('click',e=>{if(e.target===$('plsheet'))$('plsheet').hidden=true});
+$('me').addEventListener('input',e=>{try{localStorage.setItem(MEK,e.target.value.trim())}catch(x){}$('hav').textContent=ini(e.target.value)||'?'});
+$('me').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+// Assign slots 0–1 to Team 1 and slots 2–3 to Team 2. Tap a player to fill the selected slot.
+let SL=['','','',''],sSel=0;
+const nextFree=()=>{const i=SL.findIndex(x=>!x);return i<0?sSel:i};
+function openStart(mate){
+  resetMatch();
+  SL=[myName()||'',mate||'','',''];sSel=nextFree();S.swap=false;
+  $('sn0').value=T('Nós');$('sn1').value=T('Eles');
+  $('lnew').hidden=true;$('menu').hidden=true;$('team').hidden=true;$('plsheet').hidden=true;
+  lobbyUI();openPage('startask');
+}
+// Offer recent distinct lineups so they can be reused with one tap.
+function lineups(){
+  const seen=new Set(),R=[];
+  for(const e of loadHist()){
+    if(!e.players||isLive(e)||!e.players.flat().some(Boolean))continue;
+    const k=e.players.map(t=>t.filter(Boolean).map(x=>x.toLocaleLowerCase('pt')).sort().join('+')).join('|');
+    if(seen.has(k))continue;seen.add(k);R.push(e);if(R.length===4)break;
+  }
+  return R;
+}
+let LU=[];
+function lobbyUI(pop=-1){
+  for(let i=0;i<4;i++){
+    const b=$('sl'+i),n=SL[i];
+    b.classList.toggle('on',!!n);b.classList.toggle('sel',i===sSel);b.classList.toggle('pop',i===pop);
+    b.setAttribute('aria-pressed',i===sSel);
+    b.innerHTML=n?avHTML(n)+'<b>'+esc(n)+'</b>':'<span class="av add">+</span><span class="ph">'+T('Jogador')+'</span>';
+  }
+  const me=myName(),L=[...(me?[me]:[]),...loadPl().filter(n=>!isMe(n))];
+  $('roster').innerHTML=L.map(n=>{const k=SL.findIndex(x=>x&&same(x,n));
+    return '<button class="tile'+(k>=0?' used t'+(k<2?0:1):'')+'" data-n="'+esc(n)+'">'+avHTML(n)+'<span>'+esc(n)+'</span></button>'}).join('')+
+    '<button class="tile" id="tnew"><span class="av add">+</span><span>'+T('Novo')+'</span></button>';
+  LU=lineups();$('lrecw').hidden=!LU.length;
+  $('lrec').innerHTML=LU.map((e,i)=>'<button class="rl" data-i="'+i+'">'+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6L20 9"/><path d="M20 4v5h-5"/></svg>'+'<span>'+esc(pairTxt(e,0))+' <i>vs</i> '+esc(pairTxt(e,1))+'</span></button>').join('');
+  $('shuf').disabled=SL.filter(Boolean).length<4;
+  $('lhint').textContent=SL.every(Boolean)?T('Tudo pronto. Toca num lugar para o mudar.'):T('Toca num jogador para o pôr no lugar assinalado.');
+}
+// Put the player in the selected slot. If they already occupy another slot, swap the two players.
+function place(n){
+  const k=SL.findIndex(x=>x&&same(x,n)),at=sSel;
+  if(k===at)SL[at]='';else{if(k>=0)SL[k]=SL[at];SL[at]=n}
+  sSel=nextFree();buzz(15);lobbyUI(at);
+}
+for(let i=0;i<4;i++)$('sl'+i).addEventListener('click',()=>{
+  if(sSel===i&&SL[i]){SL[i]='';buzz(15)}   // Tap the selected slot again to clear it.
+  sSel=i;lobbyUI();
+});
+$('roster').addEventListener('click',e=>{
+  if(e.target.closest('#tnew')){$('lnew').hidden=false;$('lnewin').value='';$('lnewin').focus();return}
+  const t=e.target.closest('.tile');if(t)place(t.dataset.n);
+});
+function addNew(){const n=$('lnewin').value.trim();if(!n)return;addPl(n);$('lnew').hidden=true;place(n)}
+$('lnewok').addEventListener('click',addNew);
+$('lnewin').addEventListener('keydown',e=>{if(e.key==='Enter')addNew()});
+$('lrec').addEventListener('click',e=>{const b=e.target.closest('.rl');if(!b)return;const x=LU[+b.dataset.i];
+  SL=[...(x.players[0]||['','']),...(x.players[1]||['',''])].map(v=>v||'');
+  for(const t of [0,1])$('sn'+t).value=x.names[t];
+  sSel=nextFree();buzz(30);lobbyUI();
+  for(let i=0;i<4;i++)if(SL[i]){const c=$('sl'+i);c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}});
+// Shuffle to a random pairing that differs from the current one.
+$('shuf').addEventListener('click',()=>{
+  const key=a=>[a.slice(0,2).map(x=>x.toLocaleLowerCase('pt')).sort().join('+'),a.slice(2).map(x=>x.toLocaleLowerCase('pt')).sort().join('+')].sort().join('|');
+  const was=key(SL);let n=SL;
+  for(let i=0;i<20&&key(n)===was;i++)n=[...SL].sort(()=>Math.random()-.5);
+  SL=n;$('sn0').value=T('Nós');$('sn1').value=T('Eles');buzz(30);lobbyUI();
+  for(let i=0;i<4;i++){const c=$('sl'+i);c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}
+});
+$('sayes').addEventListener('click',()=>{
+  const P=[[SL[0],SL[1]],[SL[2],SL[3]]];
+  for(const x of P.flat())if(x)addPl(x);
+  S.players=P;
+  for(const t of [0,1])S.names[t]=$('sn'+t).value.trim()||T(t?'Eles':'Nós');
+  $('startask').hidden=true;
+  save();render();buzz(60);
+  enterGame();
+});
+// Reusable confirmation dialog with Cancel and an action button.
+let cfFn=null;
+function confirmBox(t,h,yes,fn,danger=true){$('cft').textContent=t;$('cfh').textContent=h;$('cfyes').textContent=yes;$('cfyes').classList.toggle('danger',danger);$('cfyes').classList.toggle('pri',!danger);cfFn=fn;$('confirm').hidden=false;$('cfno').focus()}
+$('cfno').addEventListener('click',()=>{$('confirm').hidden=true;cfFn=null});
+for(const id of ['confirm','newask'])$(id).addEventListener('click',e=>{if(e.target===$(id))$(id).hidden=true});
+$('cfyes').addEventListener('click',()=>{$('confirm').hidden=true;const f=cfFn;cfFn=null;f&&f()});
+// When ending a match early, offer to save the partial result in history or discard it.
+function endMatch(keep){
+  const L=loadHist(),i=L.findIndex(x=>x.id===S.id);
+  if(i>=0){if(keep)L[i].ended=true;else L.splice(i,1);try{localStorage.setItem(HK,JSON.stringify(L))}catch(e){}}
+  resetMatch();buzz(60);showHome();
+}
+const askEnd=()=>{
+  $('nah').textContent=T('O jogo ainda não acabou pelos pontos ({0}). Queres guardá-lo no histórico na mesma?',(S.sets.length?T('sets {0}',S.sets.map(x=>x.sup?x.tb[0]+'-'+x.tb[1]:x.g[0]+'-'+x.g[1]).join(' '))+', ':'')+T('jogos {0}',S.g[0]+'-'+S.g[1]));
+  $('newask').hidden=false;$('nano').focus()};
+const buzz=ms=>{try{window.Android?Android.vibrate(ms):navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+// Swap the teams on the scoreboard while keeping devices assigned to their teams.
+function swapSides(){S.swap=!S.swap;if(S.note==='Trocar de campo')S.note='';save();render();buzz(30)}
+// ===== Up to four devices, one per player, each assigned to a team and supporting three actions =====
+// Signals use "type|device|button". The device types are pad for gamepads, selfie remotes, and keyboards,
+// bip for Gadgetbridge watches, net for Wi-Fi remotes, and key for desktop keyboard testing.
+const DK=K+'-devs',MAXD=4,TCOL=['#1c4fd4','#0d7f62'];
+const ACTS=[['me','Ponto da equipa'],['opp','Ponto do adversário'],['undo','Desfazer ponto']];
+const ACTL={me:'Ponto para a equipa deste dispositivo',opp:'Ponto para a equipa adversária',undo:'Desfazer o último ponto'};
+const ISV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+const DT={
+  pad:{n:'Comando de jogos',s:'8BitDo, comando da Xbox ou da PlayStation, comando de telemóvel',tag:'Bluetooth',i:ISV+'<path d="M7 8h10a4.5 4.5 0 0 1 4.4 5.4l-.7 3.5a2.2 2.2 0 0 1-3.8 1L15 16H9l-1.9 1.9a2.2 2.2 0 0 1-3.8-1l-.7-3.5A4.5 4.5 0 0 1 7 8z"/><path d="M8 10.8v3M6.5 12.3h3"/><circle cx="15.5" cy="11.3" r=".7" fill="currentColor"/><circle cx="17.6" cy="13.3" r=".7" fill="currentColor"/></svg>'},
+  selfie:{n:'Botão ou teclado',s:'botão de selfie, apresentador, pedal, teclado ou comando de TV',tag:'Bluetooth · USB',i:ISV+'<rect x="7" y="2.5" width="10" height="19" rx="5"/><circle cx="12" cy="9" r="2.8"/><path d="M10.3 16.5h3.4"/></svg>'},
+  bip:{n:'Relógio ou pulseira',s:'Amazfit, Mi Band e outros ligados ao Gadgetbridge',tag:'Gadgetbridge',i:ISV+'<rect x="6.5" y="6" width="11" height="12" rx="3"/><path d="M9 6l.6-3h4.8l.6 3M9 18l.6 3h4.8l.6-3M17.5 10.5h1"/><path d="M12 9.5V12l1.6 1"/></svg>'},
+  apple:{n:'Pela rede Wi-Fi',s:'outro telemóvel ou tablet, Apple Watch, Wear OS, botões Flic…',tag:'Wi-Fi',i:ISV+'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M9.4 10a3.7 3.7 0 0 1 5.2 0M10.8 11.8a1.7 1.7 0 0 1 2.4 0"/><path d="M11 18h2"/></svg>'}};
+// Map each device type to its signal type.
+const KIND={pad:'pad',selfie:'pad',bip:'bip',apple:'net'};
+// Use "My team" and "Opponents" for unnamed teams. During play, the current player's lineup determines their team.
+const TEAMN=['A minha equipa','Adversários'];
+function myTeam(){const me=myName();if(!me)return 0;const i=(S.players||[]).findIndex(p=>(p||[]).some(x=>x&&same(x,me)));return i<0?0:i}
+let DEVS=[],WZ=null,devHit={},pairingLoaded=false;
+try{const stored=JSON.parse(localStorage.getItem(DK));if(Array.isArray(stored))DEVS=stored}catch(e){}
+const remoteSlot=hw=>Number(/^net:a([1-4])$/.exec(hw)?.[1]||0);
+const watchSlot=hw=>Number(/^bip:w([0-4])$/.exec(hw)?.[1]??-1);
+const validRemoteToken=token=>typeof token==='string'&&/^[a-f0-9]{32}$/.test(token);
+const needsPairing=d=>d.type==='apple'&&remoteSlot(d.hw)>0||d.type==='bip'&&watchSlot(d.hw)>=0;
+function newRemoteToken(){
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,'0')).join('');
+}
+function activePairingKeys(type,slots,index){
+  const keys=Array(slots).fill('');
+  for(const d of [...DEVS,...(WZ&&!WZ.edit?[WZ]:[])]){
+    const slot=index(d.hw);
+    if(d.type===type&&slot>=0&&validRemoteToken(d.token))keys[slot]=d.token;
+  }
+  return keys;
+}
+const wifiRemoteKeys=()=>activePairingKeys('apple',4,hw=>remoteSlot(hw)-1);
+const watchRemoteKeys=()=>activePairingKeys('bip',5,watchSlot);
+
+function restoreRemoteKeys(){
+  let keys={};
+  try{keys=JSON.parse(window.Android?.loadRemoteKeys?.()||'{}')||{}}catch(e){}
+  let migrated=false;
+  for(const d of DEVS){
+    // Codes from older WebView backups are stale. Only this installation's private file is trusted.
+    if(needsPairing(d)){
+      const saved=keys[d.hw];
+      if(d.token!==undefined||!validRemoteToken(saved))migrated=true;
+      d.token=validRemoteToken(saved)?saved:newRemoteToken();
+    }
+  }
+  if(migrated)storeDevs();
+}
+
+// Keep recoverable assignments separate from credentials excluded from Android backup.
+function storeDevs(){
+  const keys=Object.fromEntries(DEVS.filter(d=>needsPairing(d)&&validRemoteToken(d.token)).map(d=>[d.hw,d.token]));
+  try{window.Android?.saveRemoteKeys?.(JSON.stringify(keys))}catch(e){}
+  try{localStorage.setItem(DK,JSON.stringify(DEVS.map(({token,...device})=>device)))}catch(e){}
+}
+function devSys(){
+  if(!pairingLoaded){pairingLoaded=true;restoreRemoteKeys()}
+  const A=window.Android;
+  const cap=DEVS.some(d=>d.type==='selfie')||(!!WZ&&(WZ.step==='type'||WZ.type==='selfie'));
+  try{A?.captureKeys?.(cap)}catch(e){}
+  try{A?.wifiRemotes?.(wifiRemoteKeys().join(','))}catch(e){}
+  try{A?.watchRemotes?.(watchRemoteKeys().join(','))}catch(e){}
+}
+function saveDevs(){storeDevs();devSys()}
+// Display name for each button.
+const ARW={ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓',DPAD_LEFT:'←',DPAD_RIGHT:'→',DPAD_UP:'↑',DPAD_DOWN:'↓'};
+function keyName(type,c){
+  if(type==='bip')return c==='0'?T('toque longo'):c==='1'?T('1 toque'):T('{0} toques',c);
+  if(type==='apple')return '…/'+c;
+  if(ARW[c])return T('seta {0}',ARW[c]);
+  const n=c.replace('KEYCODE_','').replace('BUTTON_','');
+  if(ARW[n])return T('seta {0}',ARW[n]);
+  const m=n.match(/^AXIS_HAT_([XY])([+-])$/);if(m)return T('seta {0}',({'X-':'←','X+':'→','Y-':'↑','Y+':'↓'})[m[1]+m[2]]);
+  if(n==='VOLUME_UP')return T('volume +');if(n==='VOLUME_DOWN')return T('volume −');
+  if(n.startsWith('AXIS_'))return T('eixo {0}',n.slice(5));
+  return n.replace(/^Key(?=.)/,'').replace(/^Digit/,'');
+}
+// List the buttons assigned to each action. Display equivalent signals such as a direction key and its axis once.
+function actKeys(d,a){return [...new Set(Object.entries(d.map).filter(([,v])=>v===a).map(([k])=>keyName(d.type,k)))].join(' / ')}
+// ----- Device screen with four slots -----
+function devUI(){
+  let h='';
+  DEVS.forEach((d,i)=>{
+    h+='<article class="dcard" data-id="'+d.id+'" style="--tc:'+TCOL[d.team]+'"><div class="dch"><span class="dnum">'+(i+1)+'</span><span class="dti">'+DT[d.type].i+'</span>'+
+      '<span class="dcn"><b>'+esc(d.name)+'</b><small>'+T(DT[d.type].n)+'</small></span><button class="dcrm" aria-label="'+esc(T('Remover {0}',d.name))+'">'+TRASH+'</button></div>'+
+      '<div class="seg dteam">'+[0,1].map(t=>'<button data-t="'+t+'" aria-pressed="'+(d.team===t)+'">'+T(TEAMN[t])+'</button>').join('')+'</div>'+
+      '<ul class="dmap">'+ACTS.map(([a,l])=>{const k=actKeys(d,a);return '<li class="'+(k?'':'off')+'" data-a="'+a+'"><i>'+T(l)+'</i><span>'+(k?esc(k):'—')+'</span></li>'}).join('')+'</ul>'+
+      '<button class="btn ghost dcb">'+T(d.type==='apple'?'Ver endereços':d.type==='bip'?'Ver código de emparelhamento':'Mudar botões')+'</button></article>';
+  });
+  if(DEVS.length<MAXD)h+='<button class="dadd" id="dadd"><span class="plus">+</span>'+T('Adicionar dispositivo')+'<small>'+T('Lugar {0} de {1}',DEVS.length+1,MAXD)+'</small></button>';
+  $('dslots').innerHTML=h;
+  $('devhint').textContent=T(DEVS.length?'Carrega num botão de um dispositivo para o testar: a ação acende no cartão. Podes ter até 4, um por jogador, e vários da mesma equipa.':'Liga até 4 aparelhos, um por jogador: comandos, botões, relógios ou outro telemóvel. Cada um marca pontos para a tua equipa ou para a adversária, ou desfaz o último ponto.');
+}
+// When a button is pressed on this screen, flash the device card and highlight the matching action.
+function devPing(d,a){
+  const c=document.querySelector('.dcard[data-id="'+d.id+'"]');if(!c)return;
+  c.classList.remove('ping');void c.offsetWidth;c.classList.add('ping');buzz(20);
+  for(const li of c.querySelectorAll('.dmap li'))li.classList.toggle('hit',li.dataset.a===a);
+  clearTimeout(devPing.t);devPing.t=setTimeout(()=>{for(const li of document.querySelectorAll('.dmap li.hit'))li.classList.remove('hit')},900);
+}
+$('dslots').addEventListener('click',e=>{
+  if(e.target.closest('#dadd')){wzOpen({});return}
+  const c=e.target.closest('.dcard');if(!c)return;const d=DEVS.find(x=>String(x.id)===c.dataset.id);if(!d)return;
+  const tb=e.target.closest('.dteam button');
+  if(tb){d.team=+tb.dataset.t;saveDevs();devUI();buzz(20);return}
+  if(e.target.closest('.dcrm')){confirmBox(T('Remover {0}?',d.name),T('Deixa de marcar pontos. Podes voltar a adicioná-lo quando quiseres.'),T('Remover'),()=>{DEVS=DEVS.filter(x=>x!==d);saveDevs();devUI();homeUI()});return}
+  if(e.target.closest('.dcb'))wzOpen({edit:d});
+});
+// ----- Setup wizard: device type, connection, buttons, and team -----
+function wzSteps(){return WZ.type==='apple'?['type','connect','team']:['type','connect','bind','team']}
+function wzOpen(o){
+  if(!o.edit&&DEVS.length>=MAXD)return;
+  WZ={step:'type',type:'',hw:'',dname:'',map:{},bi:0,ba:'',bt:0,team:0,name:'',warn:'',found:false,netOk:{},token:'',edit:null};
+  if(o.edit){const d=o.edit;Object.assign(WZ,{edit:d,type:d.type,hw:d.hw,team:d.team,name:d.name,token:d.token,step:d.type==='apple'||d.type==='bip'?'connect':'bind'})}
+  else WZ.team=DEVS.filter(d=>d.team===0).length>DEVS.filter(d=>d.team===1).length?1:0;   // Default to the team with fewer devices.
+  devSys();openPage('addev');wzUI();
+}
+function wzClose(){WZ=null;$('addev').hidden=true;devSys();devUI();homeUI()}
+function wzType(t){
+  WZ.type=t;WZ.warn='';WZ.step='connect';
+  if(t==='bip'){
+    const used=new Set(DEVS.map(d=>d.hw));
+    WZ.hw='bip:'+['w0','w1','w2','w3','w4'].find(w=>!used.has('bip:'+w));
+    WZ.token=newRemoteToken();
+  }
+  if(t==='apple'){
+    const used=new Set(DEVS.map(d=>d.hw));
+    WZ.hw='net:'+['a1','a2','a3','a4'].find(a=>!used.has('net:'+a));
+    WZ.token=newRemoteToken();
+    WZ.netOk={};
+  }
+  devSys();wzUI();
+}
+function wzBack(){
+  const L=wzSteps(),i=L.indexOf(WZ.step);
+  if(WZ.edit&&(WZ.step==='bind'||((WZ.type==='apple'||WZ.type==='bip')&&WZ.step==='connect'))){wzClose();return}
+  if(i<=0||WZ.step==='done'){wzClose();return}
+  WZ.warn='';WZ.found=false;
+  if(WZ.step==='bind'){WZ.map={};WZ.bi=0}
+  WZ.step=L[i-1];if(WZ.step==='type'){WZ.type='';WZ.hw=''}
+  devSys();wzUI();
+}
+$('wzback').addEventListener('click',wzBack);
+function wzNextBind(){
+  WZ.bi++;
+  if(WZ.bi<ACTS.length){wzUI();return}
+  if(!Object.keys(WZ.map).length){WZ.bi=0;WZ.warn=T('Escolhe pelo menos um botão.');wzUI();return}
+  WZ.step='team';WZ.warn='';wzUI();
+}
+function defName(){const n=DEVS.filter(d=>d.type===WZ.type).length+1;return T(DT[WZ.type].n)+(n>1?' '+n:'')}
+function wzSave(){
+  const name=($('wzname')&&$('wzname').value.trim())||WZ.name||defName();
+  const map=WZ.type==='apple'?{ponto:'me',adversario:'opp',desfazer:'undo'}:WZ.map;
+  if(WZ.edit)Object.assign(WZ.edit,{map:Object.keys(map).length?map:WZ.edit.map,team:WZ.team,name});
+  else {
+    const device={id:Date.now(),type:WZ.type,hw:WZ.hw,name,team:WZ.team,map};
+    if(needsPairing(device))device.token=WZ.token;
+    DEVS.push(device);
+  }
+  saveDevs();WZ.step='done';wzUI();buzz(80);
+  setTimeout(()=>{if(WZ&&WZ.step==='done')wzClose()},1300);
+}
+// Find the local address for the browser pairing link and automation endpoints.
+function netAddrs(){let a=[];try{a=window.Android&&Android.netAddrs?Android.netAddrs().split(',').filter(Boolean):[]}catch(e){}return a}
+const watchAction=token=>'pt.padel.marcador.WATCH.'+token;
+function wzHelp(){
+  const t=WZ.type,li=x=>'<li><div>'+x+'</div></li>';
+  if(t==='pad')return ['Liga o comando em modo de emparelhamento: normalmente mantém carregado o botão de emparelhar (ou START) até a luz piscar depressa.',
+    'Se o comando tiver vários modos, escolhe o de comando para Android (no 8BitDo Micro, o interruptor em A).',
+    'No telemóvel, abre Definições → Bluetooth → Emparelhar novo dispositivo e escolhe o comando. Comandos USB ligam-se com um adaptador OTG.',
+    'Volta a este ecrã e carrega em qualquer botão do comando.'].map(x=>li(T(x))).join('');
+  if(t==='selfie')return ['Liga o aparelho e põe-no em modo de emparelhamento (costuma ter um interruptor ON e uma luz que pisca).',
+    'No telemóvel, abre Definições → Bluetooth → Emparelhar novo dispositivo e escolhe-o. Os botões de selfie chamam-se muitas vezes "AB Shutter3". Se for USB, liga-o com um adaptador OTG.',
+    'Volta a este ecrã e carrega no botão (ou na tecla) que queres usar.'].map(x=>li(T(x))).join('')+
+    li('<span class="wztip">'+T('Num teclado, escolhe teclas que não uses para escrever: enquanto estiver adicionado, as teclas que vêm dele são do marcador.')+'</span>');
+  if(t==='bip')return li(T('Instala o Gadgetbridge (F-Droid) e liga lá o relógio ou a pulseira. A app do fabricante (Zepp, Mi Fitness…) não pode estar ligada ao mesmo tempo.'))+
+    li(T('No Gadgetbridge, abre as definições do aparelho → Ações do botão (Button actions) e ativa a ação do botão. Os Amazfit e as Mi Band têm esta opção; noutros modelos depende.'))+
+    li(T('Escolhe “Enviar broadcast” e usa esta ação privada:')+'<br><code>'+
+      esc(watchAction(WZ.edit?WZ.edit.token:WZ.token))+'</code>')+
+    li(T('Volta a este ecrã e carrega no botão do relógio.'));
+  const A=netAddrs(),n=remoteSlot(WZ.hw),host=A.length?'http://'+A[0]+':8080':'…';
+  const token=WZ.edit?WZ.edit.token:WZ.token;
+  const base=host+'/c/'+n,link=host+'/remote/'+n+'#'+token;
+  const ok=k=>WZ.netOk[k]?'<i>✓</i>':'<span></span>';
+  const endpoint={ponto:'point',adversario:'opponent',desfazer:'undo',resultado:'score'};
+  const url=(k,l)=>'<div><b>'+T(l)+'</b><code>'+esc(base+'/'+endpoint[k])+'</code>'+ok(k)+'</div>';
+  return li(T('Usa uma rede Wi-Fi de confiança ou o hotspot deste telemóvel. Mantém o endereço e o código privados.')+(A.length?'':'<br><b>'+T('Sem rede: liga o Wi-Fi ou o hotspot deste telemóvel.')+'</b>'))+
+    li('<b>'+T('Qualquer telemóvel, tablet ou relógio com browser')+'</b><br>'+T('Abre este endereço: aparecem três botões grandes e o resultado.')+'<div class="wzurl"><div><b>'+T('Página')+'</b><code>'+esc(link)+'</code>'+ok('resultado')+'</div></div>')+
+    li('<b>'+T('Atalhos do iPhone e outras automações')+'</b><br>'+T('Usa POST para marcar ou desfazer e GET para ler o resultado. Envia o cabeçalho Authorization indicado abaixo em cada pedido.')+
+      '<div class="wzurl"><div><b>Authorization</b><code>Bearer '+esc(token)+'</code><span></span></div>'+
+      url('ponto','Ponto')+url('adversario','Adversário')+url('desfazer','Desfazer')+url('resultado','Resultado')+'</div>'+
+      T('Nos Atalhos, usa "Obter conteúdo do URL". Para usar no relógio, ativa "Mostrar no Apple Watch".'))+
+    li(T('Para testar, abre a página no navegador ou corre um atalho. Aparece aqui um ✓.'));
+}
+function wzUI(){
+  const L=wzSteps(),i=WZ.step==='done'?L.length:L.indexOf(WZ.step);
+  $('wzdots').innerHTML=L.map((_,k)=>'<i class="'+(k<i?'done':k===i?'on':'')+'"></i>').join('');
+  $('wzt').textContent=T(WZ.edit?(WZ.type==='apple'?'Endereços':WZ.type==='bip'?'Ver código de emparelhamento':'Mudar botões'):'Adicionar dispositivo');
+  let h='',f='';
+  const warn='<p class="wzwarn">'+esc(WZ.warn)+'</p>';
+  if(WZ.step==='type'){
+    h='<h3 class="wzh">'+T('Que dispositivo queres ligar?')+'</h3><div class="dtypes">'+
+      Object.entries(DT).map(([k,v])=>'<button class="dtype" data-t="'+k+'"><i class="tag">'+T(v.tag)+'</i><span class="dti">'+v.i+'</span><b>'+T(v.n)+'</b><small>'+T(v.s)+'</small></button>').join('')+'</div>'+
+      '<div class="wzlisten"><span class="pulse"></span><span>'+T('Já está ligado? Carrega num botão do aparelho e ele é reconhecido.')+'</span></div>'+warn;
+  }else if(WZ.step==='connect'){
+    const v=DT[WZ.type];
+    h='<div class="wzhero"><span class="dti">'+v.i+'</span><div><h3>'+T('Ligar: {0}',T(v.n))+'</h3><p>'+T(v.s)+'</p></div></div><ol class="wzsteps">'+wzHelp()+'</ol>';
+    if(WZ.type==='apple'){
+      if(!(window.Android&&Android.wifiRemotes))h+='<p class="wzwarn">'+T('Só funciona na app Android.')+'</p>';
+      f=(WZ.edit?'<button class="btn ghost" id="wzrotate">'+T('Renovar acesso')+'</button>':'')+
+        '<button class="btn pri" id="wznext">'+T('Continuar')+'</button>';
+    }else{
+      h+=WZ.found?'<div class="wzlisten ok"><span class="pulse">✓</span><span>'+T('Encontrado: {0}',esc(WZ.dname||T(v.n)))+'</span></div>'
+        :'<div class="wzlisten"><span class="pulse"></span><span>'+T(WZ.type==='bip'?'À espera do botão do relógio…':'À espera de um botão…')+'</span></div>';
+      if(WZ.type==='bip'){
+        h+='<p class="wztip">'+T('No relógio, 1 toque, 2 toques e toque longo contam como botões diferentes. 2 e 3 toques são menos fiáveis.')+'</p>';
+        if(WZ.edit)f='<button class="btn ghost" id="wzrotate">'+T('Renovar acesso')+'</button>'+
+          '<button class="btn pri" id="wzrebind">'+T('Mudar botões')+'</button>';
+      }
+    }
+    h+=warn;
+  }else if(WZ.step==='bind'){
+    const cur=ACTS[WZ.bi];
+    h='<div class="wzbind"><div class="bnow"><span class="pulse"></span><small>'+T('Carrega no botão para')+'</small><b>'+T(cur[1])+'</b><small>'+T(ACTL[cur[0]])+'</small></div><div class="blist">'+
+      ACTS.map(([a,l],k)=>{const keys=Object.entries(WZ.map).filter(([,v])=>v===a).map(([c])=>keyName(WZ.type,c));
+        const st=keys.length?'ok':k<WZ.bi?'skip':k===WZ.bi?'cur':'';
+        return '<div class="'+st+'"><i>'+(keys.length?'✓':k+1)+'</i><span>'+T(l)+'</span><span>'+(keys.length?esc([...new Set(keys)].join(' / ')):k<WZ.bi?T('sem botão'):'')+'</span></div>'}).join('')+
+      '</div></div>'+warn;
+    f='<button class="btn ghost" id="wzskip">'+T('Sem botão para esta')+'</button>';
+  }else if(WZ.step==='team'){
+    h='<h3 class="wzh">'+T('De que equipa é?')+'</h3><div class="wzteams">'+[0,1].map(t=>'<button class="wzteam '+(t?'b':'a')+'" data-t="'+t+'" aria-pressed="'+(WZ.team===t)+'"><span class="ck">'+(WZ.team===t?'✓':'')+'</span>'+T(TEAMN[t])+'<small>'+T(t?'os outros dois':'tu e o teu parceiro')+'</small></button>').join('')+'</div>'+
+      '<p class="wztip">'+T('"Ponto da equipa" marca para esta equipa e "Ponto do adversário" para a outra. No jogo, a tua equipa é o par onde estás. Podes mudar depois, no cartão do dispositivo.')+'</p>'+
+      '<label class="wzname">'+T('Nome do dispositivo')+'<input type="text" id="wzname" maxlength="24" autocomplete="off" value="'+esc(WZ.name||defName())+'"></label>';
+    f='<button class="btn pri" id="wzok">'+T(WZ.edit?'Guardar':'Concluir')+'</button>';
+  }else if(WZ.step==='done'){
+    h='<div class="wzdone"><span class="big">✓</span><b>'+T('Pronto!')+'</b><p class="hint">'+esc(($('wzname')&&$('wzname').value.trim())||WZ.name||'')+'</p></div>';
+  }
+  $('wzb').innerHTML=h;$('wzf').innerHTML=f;
+}
+$('wzb').addEventListener('click',e=>{
+  const ty=e.target.closest('.dtype');if(ty){wzType(ty.dataset.t);return}
+  const tm=e.target.closest('.wzteam');if(tm){WZ.name=$('wzname').value;WZ.team=+tm.dataset.t;wzUI();buzz(20)}
+});
+$('wzf').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='wznext'){WZ.step='team';wzUI()}
+  else if(b.id==='wzrotate'){
+    const device=WZ.edit;
+    confirmBox(T('Renovar acesso?'),T('O emparelhamento anterior deixa de funcionar imediatamente.'),T('Renovar acesso'),()=>{
+      device.token=newRemoteToken();WZ.token=device.token;WZ.netOk={};WZ.found=false;saveDevs();wzUI()
+    });
+  }
+  else if(b.id==='wzrebind'){WZ.step='bind';wzUI()}
+  else if(b.id==='wzskip'){WZ.warn='';wzNextBind()}
+  else if(b.id==='wzok')wzSave();
+});
+// Handle a signal while the setup wizard is open.
+function wzSignal(kind,hw,code,name,now){
+  const st=WZ.step,taken=DEVS.find(x=>x.hw===hw&&x!==WZ.edit);
+  if(kind==='net'){if(hw===WZ.hw&&st==='connect'&&!WZ.netOk[code]){WZ.netOk[code]=true;buzz(40);wzUI()}return true}
+  if(kind==='bip'){
+    if(st==='type'||hw!==WZ.hw)return true;
+    if(st==='connect'&&WZ.edit){if(!WZ.found){WZ.found=true;wzUI()}return true}
+  }
+  if(st==='type'||(st==='connect'&&!WZ.found)){
+    if(st==='connect'&&KIND[WZ.type]!==kind)return true;
+    if(taken){WZ.warn=T('Esse já está adicionado: {0}.',taken.name);buzz(20);wzUI();return true}
+    if(st==='type'){WZ.type=kind==='bip'?'bip':/BUTTON_|DPAD|AXIS|^Arrow/.test(code)?'pad':'selfie';WZ.step='connect';devSys()}
+    WZ.hw=hw;WZ.dname=name;WZ.found=true;WZ.warn='';buzz(50);wzUI();
+    setTimeout(()=>{if(WZ&&WZ.hw===hw&&WZ.found&&WZ.step==='connect'){WZ.found=false;WZ.step='bind';wzUI()}},900);
+    return true;
+  }
+  if(st==='bind'&&hw===WZ.hw){
+    if(WZ.ba&&now-WZ.bt<400){WZ.map[code]=WZ.ba;return true}   // A single button can send several signals, such as a direction key and an axis.
+    if(WZ.map[code]){WZ.warn=T('Esse botão já é para: {0}.',T(ACTS.find(x=>x[0]===WZ.map[code])[1]));buzz(20);wzUI();return true}
+    WZ.map[code]=ACTS[WZ.bi][0];WZ.ba=WZ.map[code];WZ.bt=now;WZ.warn='';buzz(40);wzNextBind();
+  }
+  return true;
+}
+// ----- During play, each device scores for its assigned team -----
+function padKey(sig,name){
+  const P=String(sig).split('|');if(P.length<3)return false;
+  const kind=P[0],hw=P[0]+':'+P[1],code=P.slice(2).join('|'),now=Date.now();
+  if(WZ&&!$('addev').hidden)return wzSignal(kind,hw,code,name||'',now);
+  const d=DEVS.find(x=>x.hw===hw);if(!d)return false;
+  const a=d.map[code];
+  if(!$('remote').hidden){devPing(d,a);return true}
+  if(!a)return true;
+  if(!$('home').hidden||!$('team').hidden||!$('sheet').hidden||!$('histsheet').hidden||!$('startask').hidden||!$('plsheet').hidden||!$('confirm').hidden||(!$('matchsheet').hidden&&!liveMatch))return false;
+  // Count equivalent signals from a single button press only once.
+  const L=devHit[d.id];if(L&&L.a===a&&L.c!==code&&now-L.t<250)return true;
+  devHit[d.id]={a,c:code,t:now};
+  document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
+  if(!$('menu').hidden)closeMenu();
+  if(!$('newask').hidden)return true;
+  if(a==='undo'){undo();buzz(60);return true}
+  const dt=d.team===0?myTeam():1-myTeam(),t=a==='me'?dt:1-dt;
+  if(!$('winbox').hidden||counting())return true;
+  if(picking()){pickServer(t);return true}
+  point(t);return true;
+}
+window.padelKey=padKey;
+// Publish the score as a notification so Gadgetbridge can forward it to the watch.
+const WK=K+'-watch';let watchOn=false,watchLast=null;
+try{watchOn=localStorage.getItem(WK)==='1'}catch(e){}
+function watchText(){
+  const n=S.names,sets=S.sets.map(x=>x.sup?x.tb[0]+'-'+x.tb[1]:x.g[0]+'-'+x.g[1]).join(' ');
+  if(S.win!==null)return [winTxt(n[S.win]),sets];
+  const tb=S.tb===10?'Super tie-break | ':S.tb?'Tie-break | ':'';
+  return [n[0]+' '+lab(0)+' - '+lab(1)+' '+n[1],tb+T('Jogos {0}',S.g[0]+'-'+S.g[1])+(sets?' | '+T('Sets {0}',sets):'')];
+}
+function watchSync(){
+  if(!window.Android||!Android.watch)return;
+  const t=watchOn?watchText():['',''],k=t.join('\n');
+  if(k===watchLast)return;
+  watchLast=k;try{Android.watch(t[0],t[1])}catch(e){}
+}
+// Recheck pairing on the UI thread in case a remote was revoked while a request was in flight.
+window.padelNet=(slot,token,action)=>{
+  if(!validRemoteToken(token)||wifiRemoteKeys()[Number(slot)-1]!==token)return null;
+  const id='net|a'+slot+'|'+action;
+  const ok=padKey(id);
+  if(!DEVS.some(d=>d.type==='apple'&&d.hw==='net:a'+slot)){
+    return T('Ligação confirmada. Conclui a configuração no marcador.');
+  }
+  const t=watchText();
+  return (ok?'':T('Ponto não marcado: abre o ecrã do jogo na app.\n'))+t[0]+'\n'+t[1];
+};
+window.padelWatch=(slot,token,button)=>{
+  if(!validRemoteToken(token)||watchRemoteKeys()[Number(slot)]!==token)return false;
+  return padKey('bip|w'+slot+'|'+button);
+};
+devSys();
+$('watch').addEventListener('change',e=>{
+  watchOn=e.target.checked;
+  try{watchOn?localStorage.setItem(WK,'1'):localStorage.removeItem(WK)}catch(e){}
+  if(watchOn)try{Android.askNotify()}catch(e){}
+  watchSync();
+});
+const BK=K+'-big';
+// In high-contrast mode, use the largest digit size that fits the widest score value (40, AD, 15, and so on).
+const VK=K+'-view';
+let view='hc';try{view=localStorage.getItem(VK)||'hc'}catch(e){}
+function setView(v){view=v;try{localStorage.setItem(VK,v)}catch(e){}applyView()}
+function applyView(){
+  document.body.classList.toggle('hc',view==='hc');
+  for(const b of $('view').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===view);
+  fitPts();
+}
+var MET=null;
+function metrics(){
+  const c=document.createElement('canvas').getContext('2d');
+  c.font='800 100px "Barlow Condensed"';
+  let w=0,a=0,d=0,fa=0,fd=0;
+  for(const t of ['40','30','15','AD','00','88']){
+    const m=c.measureText(t);
+    w=Math.max(w,m.actualBoundingBoxLeft+m.actualBoundingBoxRight);
+    a=Math.max(a,m.actualBoundingBoxAscent);d=Math.max(d,m.actualBoundingBoxDescent);
+    fa=m.fontBoundingBoxAscent||fa;fd=m.fontBoundingBoxDescent||fd;
+  }
+  return {w,a,d,fa,fd};
+}
+// Shrink long names until they fit. At the minimum size, wrap onto two lines or truncate with an ellipsis.
+function fitText(el,minK,wrap){
+  el.style.fontSize='';el.style.whiteSpace='';
+  if(!el.clientWidth)return;
+  const base=parseFloat(getComputedStyle(el).fontSize);let k=1;
+  for(let i=0;i<5&&el.scrollWidth>el.clientWidth+1&&k>minK;i++){
+    k=Math.max(minK,k*el.clientWidth/el.scrollWidth*.97);el.style.fontSize=(base*k)+'px';
+  }
+  if(wrap&&el.scrollWidth>el.clientWidth+1)el.style.whiteSpace='normal';
+}
+function fitNames(){for(const t of [0,1])fitText($('n'+t),.5,false)}
+function fitPts(){
+  fitNames();
+  const on=document.body.classList.contains('hc');
+  if(!on){for(const t of [0,1]){const p=$('p'+t);p.style.fontSize=p.style.left=p.style.top=p.style.transform=''}return}
+  if(!MET)MET=metrics();
+  const mid=$('mid'),mr=mid.hidden?null:mid.getBoundingClientRect(),G=[];
+  for(const t of [0,1]){
+    const tm=$('t'+t),r=tm.getBoundingClientRect();
+    // Let the name sit above the digits, using the full half-court.
+    const B={r,top:r.top+6,bot:r.bottom-6,left:r.left+6,right:r.right-6};
+    // Use the largest open area above, below, or beside the games panel to keep it clear.
+    const opts=[B];
+    if(mr&&mr.right>B.left&&mr.left<B.right&&mr.bottom>B.top&&mr.top<B.bot){
+      opts.length=0;
+      const down=(mr.top+mr.bottom)/2>(B.top+B.bot)/2,right=(mr.left+mr.right)/2>(B.left+B.right)/2;
+      // Align the number towards the panel. The sx and sy values set the direction.
+      opts.push({...B,[down?'bot':'top']:down?mr.top-4:mr.bottom+4,sy:down?1:-1,sx:right?1:-1});
+      opts.push({...B,[right?'right':'left']:right?mr.left-4:mr.right+4,sy:down?1:-1,sx:right?1:-1});
+    }
+    G.push(opts);
+  }
+  // Scale each number proportionally to fit its half.
+  // Keep it within the court edges and divider and clear of the games panel.
+  const c=fitPts.c||(fitPts.c=document.createElement('canvas').getContext('2d'));
+  const cs=getComputedStyle($('p0'));
+  c.font=cs.fontWeight+' 100px '+cs.fontFamily;
+  // Use the widest score value to set a common digit height,
+  // so the digits keep their size as the score changes.
+  const cand=S.tb?Array.from({length:21},(_,i)=>String(i)):['0','15','30','40','AD'];
+  let gw=0,gh=0;
+  for(const v of cand){const m=c.measureText(v);gw=Math.max(gw,m.actualBoundingBoxLeft+m.actualBoundingBoxRight);gh=Math.max(gh,m.actualBoundingBoxAscent+m.actualBoundingBoxDescent)}
+  // Find the largest size that fits within a free area with the vertical centre at cy.
+  const best=(t,cy)=>{let b=null;
+    for(const g of G[t]){const h=cy===null?g.bot-g.top:2*Math.min(cy-g.top,g.bot-cy);if(h<=0)continue;
+      const k=Math.min((g.right-g.left)/gw,h/gh);if(!b||k>b.k)b={g,k}}
+    return b};
+  // In landscape, find a shared vertical position that lets both scores be as large as possible.
+  const R0=G[0][0].r,R1=G[1][0].r,side=Math.abs(R0.top-R1.top)<2;
+  let CY=null;
+  if(side){let sc=-1;
+    for(let y=Math.max(R0.top,R1.top);y<=Math.min(R0.bottom,R1.bottom);y+=2){
+      const a=best(0,y),b=best(1,y);if(!a||!b)continue;
+      const v=Math.min(a.k,b.k);if(v>sc+1e-4){sc=v;CY=y}
+    }}
+  const BB=[best(0,CY),best(1,CY)],k=Math.min(BB[0].k,BB[1].k);
+  fitPts.k=k;
+  for(const t of [0,1]){
+    const p=$('p'+t),g=BB[t].g,m=c.measureText(p.textContent||'0');
+    p.style.fontSize=(100*k)+'px';
+    // Align the space reserved for the widest score next to the panel, then centre the actual score within it.
+    const fx=(g.right-g.left-gw*k)/2,fy=(g.bot-g.top-gh*k)/2;
+    const cx=(g.left+g.right)/2+(g.sx||0)*fx-g.r.left;
+    const cy=(CY!==null?CY:(g.top+g.bot)/2+(g.sy||0)*fy)-g.r.top;
+    // Centre the visible digits by their glyph bounds.
+    const dx=(m.width/2-(m.actualBoundingBoxRight-m.actualBoundingBoxLeft)/2)*k;
+    const dy=((m.fontBoundingBoxAscent-m.fontBoundingBoxDescent)/2-(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2)*k;
+    p.style.left=cx+'px';p.style.top=cy+'px';
+    p.style.transform='translate(-50%,-50%) translate('+dx+'px,'+(-dy)+'px)';
+  }
+}
+new ResizeObserver(()=>fitPts()).observe(document.querySelector('.court'));
+try{document.fonts.load('700 100px "Barlow Condensed"').then(()=>{MET=null;fitPts()})}catch(e){}
+$('view').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(v)setView(v)});
+function setBig(on){
+  document.body.classList.toggle('big',on);
+  try{window.Android&&Android.setBig(on)}catch(e){}
+}
+$('bigbtn').addEventListener('click',()=>setBig(true));
+$('exitbig').addEventListener('click',()=>setBig(false));
+$('undobig').addEventListener('click',()=>{undo();buzz(60)});
+$('redobig').addEventListener('click',()=>{redo();buzz(60)});
+$('redo').addEventListener('click',redo);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const plTxt=e=>t=>(e.players&&e.players[t]||[]).filter(Boolean).map(esc).join(' / ');
+let liveMatch=false;
+// Group games by set and show the game in progress last.
+function gamesHTML(e,nm){
+  const gl=e.gl||[];let set=0,n=0,h='';
+  for(const g of gl){
+    if(g.s!==set){if(set)h+='</div>';set=g.s;n=0;h+='<h3>'+T('Set {0}',set)+'</h3><div class="gl">'}
+    n++;
+    const what=g.tb?T(g.tb===10?'Super tie-break':'Tie-break')+(g.tbs?' '+g.tbs[0]+'-'+g.tbs[1]:''):T('Jogo {0}',n);
+    h+='<div class="gr"><span class="gs">'+g.g[0]+'-'+g.g[1]+'</span><span class="gw">'+nm(g.w)+'<small>'+what+(g.sv!==null&&g.sv!==undefined?T(' · serviço {0}',nm(g.sv)):'')+'</small></span><span class="gp">'+(g.pts.length?g.pts.join(' · ')+' · ':'')+'✓</span></div>';
+  }
+  if(e.win===null){
+    const cs=(e.sets||[]).length+1;
+    if(cs!==set){if(set)h+='</div>';set=cs;h+='<h3>'+T('Set {0}',set)+'</h3><div class="gl">'}
+    h+='<div class="gr now"><span class="gs">'+e.g[0]+'-'+e.g[1]+'</span><span class="gw">'+T(isLive(e)||e.id===S.id?'A decorrer':'Por acabar')+'<small>'+T('serviço {0}',nm(e.sv))+'</small></span><span class="gp">'+((e.cur||[]).length?e.cur.join(' · '):T('ainda sem pontos'))+'</span></div>';
+  }
+  if(set)h+='</div>';
+  if(!gl.length&&e.win!==null)h+='<p class="mp">'+T('Sem registo jogo a jogo (jogo anterior à versão 1.15).')+'</p>';
+  return h;
+}
+function showMatch(e,fromHist){
+  liveMatch=e.id===S.id;
+  const pl=plTxt(e);
+  $('mt').textContent=e.names[0]+' vs '+e.names[1];
+  const d=new Date(e.id);
+  let h='<p class="mp">'+d.toLocaleDateString(LOC)+' · '+d.toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'})+' · '+(e.win!==null?esc(wonTxt(e.names[e.win])):T(isLive(e)?'em curso':'terminado antes do fim'))+'</p>';
+  for(const t of [0,1])if(pl(t))h+='<p class="mp"><b>'+esc(e.names[t])+':</b> '+pl(t)+'</p>';
+  h+=gamesHTML(e,t=>esc(e.names[t]));
+  $('matchbody').innerHTML=h;
+  $('matchback').hidden=!fromHist;
+  $('matchclose').textContent=T(liveMatch&&S.win===null?'Continuar':'Fechar');
+  const open=!$('matchsheet').hidden;
+  $('matchsheet').hidden=false;
+  const c=$('matchsheet').querySelector('.card');
+  if(!open)requestAnimationFrame(()=>{c.scrollTop=c.scrollHeight});   // Scroll to the current game when the panel opens.
+  else if(c.scrollHeight-c.scrollTop-c.clientHeight<80)c.scrollTop=c.scrollHeight;
+}
+const openLog=()=>showMatch(matchEntry(),false);
+$('logbtn').addEventListener('click',openLog);
+$('logbig').addEventListener('click',()=>pzLog(true));
+$('pzback').addEventListener('click',()=>pzLog(false));
+$('matchclose').addEventListener('click',()=>{$('matchsheet').hidden=true;liveMatch=false});
+$('matchsheet').addEventListener('click',e=>{if(e.target===$('matchsheet')){$('matchsheet').hidden=true;liveMatch=false}});
+$('matchback').addEventListener('click',()=>{$('matchsheet').hidden=true;showHist()});
+$('histlist').addEventListener('click',ev=>{
+  if(ev.target.closest('#histstart')){closePage('histsheet');openStart();return}
+  const c=ev.target.closest('.hg');if(!c)return;
+  const e=loadHist().find(x=>String(x.id)===c.dataset.id);if(!e)return;
+  if(ev.target.closest('.hdel')){
+    confirmBox(T('Apagar este jogo?'),T('{0} vs {1}, {2}. Não dá para desfazer.',e.names[0],e.names[1],new Date(e.id).toLocaleDateString(LOC)),T('Apagar'),()=>{
+      try{localStorage.setItem(HK,JSON.stringify(loadHist().filter(x=>x.id!==e.id)))}catch(x){}
+      c.remove();if(!$('histlist').querySelector('.hg'))showHist();homeUI()});
+    return}
+  if(ev.target.closest('.hmain'))showMatch(e.id===S.id?matchEntry():e,true)});
+const isLive=e=>e.id===S.id&&S.win===null;
+function showHist(){
+  const L=loadHist(),now=new Date();
+  const when=d=>d.toLocaleDateString(LOC,Object.assign({day:'numeric',month:'short'},d.getFullYear()!==now.getFullYear()?{year:'numeric'}:{}))+', '+d.toLocaleTimeString(LOC,{hour:'2-digit',minute:'2-digit'});
+  $('histlist').innerHTML=L.length?L.map(e=>{
+    const live=isLive(e),vs=e.names[0]+' vs '+e.names[1];
+    const st=live?['bv','Em curso']:e.win===0?['bw','Vitória']:e.win===1?['bl','Derrota']:['be','Terminado antes do fim'];
+    const row=t=>{
+      const cells=e.sets.map(x=>{const v=x.sup?x.tb[t]:x.g[t];const sup=x.tb&&!x.sup?'<sup>'+Number(x.tb[t])+'</sup>':'';return '<i class="'+(x.g[t]>x.g[1-t]?'w':'')+'">'+Number(v)+sup+'</i>'});
+      if(e.win===null)cells.push('<i class="cur">'+(e.sup&&e.tb?Number(e.tb[t]):Number(e.g[t]))+'</i>');
+      const p=plTxt(e)(t);
+      return '<div class="hrow'+(e.win===t?' w':'')+'"><span class="hname"><b>'+esc(e.names[t])+'</b>'+(p?'<small>'+p+'</small>':'')+'</span><span class="hsc">'+cells.join('')+'</span></div>';
+    };
+    return '<article class="hg'+(e.win===0?' won':'')+'" data-id="'+e.id+'">'+
+      '<div class="hhd"><span class="badge '+st[0]+'">'+T(st[1])+'</span><span class="hdate">'+esc(when(new Date(e.id)))+'</span>'+
+      (live?'':'<button class="hdel" aria-label="'+esc(T('Apagar o jogo {0}',vs))+'"><span>'+TRASH+'</span></button>')+'</div>'+
+      '<button class="hmain" aria-label="'+esc(T('Ver o jogo {0}',vs))+'">'+row(0)+row(1)+'</button></article>';
+  }).join(''):'<div class="hempty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7.5V12l3 2"/></svg><p class="t">'+T('Ainda não há jogos guardados.')+'</p><p class="s">'+T('Os jogos aparecem aqui assim que marcas o primeiro ponto.')+'</p><button class="btn pri" id="histstart">'+T('Começar jogo')+'</button></div>';
+  openPage('histsheet');
+}
+
+document.body.classList.toggle('big',orientPref()==='h');
+try{const v=window.Android&&Android.version();if(v)$('ver').textContent=T('Versão {0}',v)}catch(e){}
+document.addEventListener('keydown',e=>{
+  if(e.repeat||e.key==='Escape')return;
+  if(e.target&&e.target.tagName==='INPUT'&&e.target.type==='text')return;
+  if(padKey('key|kbd|'+e.code,T('Teclado')))e.preventDefault();
+});
+$('swap').addEventListener('click',swapSides);
+$('swapbig').addEventListener('click',swapSides);
+$('note').addEventListener('click',()=>{if($('note').classList.contains('tap'))swapSides()});
+$('pk0').addEventListener('click',e=>{e.stopPropagation();pickServer(0)});
+$('pksw').addEventListener('click',e=>{e.stopPropagation();swapSides();const k=$('pick');k.classList.remove('flip');void k.offsetWidth;k.classList.add('flip')});
+$('pk1').addEventListener('click',e=>{e.stopPropagation();pickServer(1)});
+$('t0').addEventListener('click',()=>point(0));
+$('t1').addEventListener('click',()=>point(1));
+$('undo').addEventListener('click',undo);
+$('wu').addEventListener('click',undo);
+// Keep the score and a prominent Resume button on the pause screen. Undo and Redo update the score in place.
+function pauseUI(){
+  const sw=!!S.swap,L=sw?1:0,sv=server(),C=['#1c4fd4','#0d7f62'];
+  const row=t=>'<div class="r"><i class="d" style="background:'+C[t]+'"></i><span class="n">'+esc(pn(t))+(S.win===null&&sv===t?'<i class="ball"></i>':'')+'</span><span class="g">'+S.g[t]+'</span><span class="p">'+esc(lab(t))+'</span></div>';
+  $('pzs').innerHTML=row(L)+row(1-L)+'<div class="m">'+esc(T('Set {0}',Math.min(S.sets.length+1,3)))+(S.sets.length?' · '+esc(T('Sets {0}',''))+S.sets.map(x=>{const v=x.sup?x.tb:x.g;return v[L]+'-'+v[1-L]}).join(' '):'')+'</div>';
+  $('undopz').disabled=!H.length;$('redobig').disabled=!R.length;
+}
+function pzLog(on){
+  $('pzbtns').hidden=on;$('pzlog').hidden=!on;
+  if(on){const b=$('pzlb');b.innerHTML=gamesHTML(matchEntry(),t=>esc(pn(t)));requestAnimationFrame(()=>{b.scrollTop=b.scrollHeight});$('pzback').focus({preventScroll:true})}
+  else $('logbig').focus({preventScroll:true});
+}
+function openMenu(){pauseUI();pzLog(false);$('menu').hidden=false;$('resume').focus({preventScroll:true})}
+const closeMenu=()=>{$('menu').hidden=true;$('pzbtns').hidden=false;$('pzlog').hidden=true};
+$('morebig').addEventListener('click',openMenu);
+$('resume').addEventListener('click',closeMenu);
+$('undopz').addEventListener('click',()=>{undo();buzz(60)});
+$('menu').addEventListener('click',e=>{const b=e.target.closest('button');if(e.target===$('menu')||(b&&!['undopz','redobig','logbig','pzback'].includes(b.id)))closeMenu()});
+$('endbig').addEventListener('click',()=>{if(fresh()){resetMatch();showHome()}else askEnd()});
+$('nano').addEventListener('click',()=>{$('newask').hidden=true});
+$('nayes').addEventListener('click',()=>{$('newask').hidden=true;endMatch(true)});
+$('nadrop').addEventListener('click',()=>{$('newask').hidden=true;endMatch(false)});
+$('enterbig').addEventListener('click',()=>setBig(true));
+$('cd').addEventListener('click',cdStop);
+$('flash').addEventListener('click',()=>{clearTimeout(flashT);$('flash').hidden=true});
+$('cfg').addEventListener('click',()=>{orientUI();openPage('sheet')});
+$('wn').addEventListener('click',()=>{resetMatch();showHome()});
+$('mode').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(v){S.mode=v;save();render()}});
+$('third').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(v){S.third=v;save();render()}});
+$('first').addEventListener('click',e=>{const v=e.target.closest('button')?.dataset.v;if(v!==undefined){
+  S.first=+v;
+  if(!S.sets.length&&!S.tb&&S.g[0]+S.g[1]+S.p[0]+S.p[1]===0)S.sv=S.first;
+  save();render()}});
+$('swapnote').addEventListener('change',e=>{S.swapNote=e.target.checked;if(!S.swapNote&&S.note==='Trocar de campo')S.note='';save();render()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')window.padelBack()});
+window.padelBack=()=>{
+  if(counting()){cdStop();return true}
+  if(!$('menu').hidden){if(!$('pzlog').hidden)pzLog(false);else closeMenu();return true}
+  if(!$('confirm').hidden){$('confirm').hidden=true;return true}
+  if(!$('plsheet').hidden){$('plsheet').hidden=true;return true}
+  if(!$('startask').hidden){$('startask').hidden=true;return true}
+  if(!$('newask').hidden){$('newask').hidden=true;return true}
+  if(!$('matchsheet').hidden){$('matchsheet').hidden=true;liveMatch=false;return true}
+  if(WZ&&!$('addev').hidden){wzBack();return true}
+  for(const id of ['sheet','histsheet','remote','team'])if(!$(id).hidden){closePage(id);return true}
+  if($('home').hidden){showHome();return true}
+  return false};
+render();
+applyView();
+showHome();
+if(sessionStorage.getItem('padel-reopen')){sessionStorage.removeItem('padel-reopen');$('cfg').click()}else $('home').classList.add('drop');
+}
+</script>
+</body>
+</html>

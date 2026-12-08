@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Overhead view of the court. -->
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="3"
+        android:pathData="M38,26h32v56h-32z" />
+    <!-- Net. -->
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="4"
+        android:pathData="M34,54h40" />
+    <!-- Service lines. -->
+    <path android:fillColor="#00000000" android:strokeColor="#B3FFFFFF" android:strokeWidth="2"
+        android:pathData="M38,37h32M38,71h32M54,37v34" />
+    <!-- Ball. -->
+    <path android:fillColor="#FFE2F43C"
+        android:pathData="M66,42m-7,0a7,7 0,1 1,14 0a7,7 0,1 1,-14 0" />
+</vector>

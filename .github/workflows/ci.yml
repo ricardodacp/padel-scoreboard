@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secret-scan:
+    name: Secret scan
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  policy:
+    name: Repository policy
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: No forbidden files are tracked
+        run: |
+          pattern='(^|/)(\.env(\..+)?|AGENTS(\.override)?\.md|CLAUDE(\.local)?\.md|GEMINI\.md|\.mcp\.json|\.cursorrules|\.windsurfrules|\.clinerules|\.aider[^/]*|id_(rsa|ed25519|ecdsa)[^/]*|[^/]+\.(pem|key|p12|pfx|jks|keystore|kdbx|tfstate|apk|aab))$|(^|/)\.(claude|codex|gemini|cursor|windsurf|continue|roo|kiro|junie|serena|specstory|release-signing|publication)/|^\.github/(copilot-instructions\.md|instructions/|prompts/|chatmodes/)'
+          bad=$(git ls-files | grep -E "$pattern" | grep -Ev '\.example$' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::Forbidden files are tracked (secrets, signing keys, packages or AI assistant files):"
+            echo "$bad"
+            exit 1
+          fi
+      - name: Commits use a GitHub noreply email
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE" 2>/dev/null; then
+            range="$HEAD"
+          else
+            range="$BASE..$HEAD"
+          fi
+          bad=$(git log --format='%h %ae%n%h %ce' "$range" \
+                | grep -Ev ' ([^ ]+@users\.noreply\.github\.com|noreply@github\.com)$' | sort -u || true)
+          if [ -n "$bad" ]; then
+            echo "::error::Commits must be authored and committed with a GitHub noreply email."
+            echo "$bad" | cut -d' ' -f1 | sort -u
+            exit 1
+          fi
+
+  build:
+    name: Build and test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Test Wi-Fi remotes in JavaScript
+        run: node tests/wifi-remotes.test.js
+      - name: Test Wi-Fi remotes on the JVM
+        run: |
+          test_classes="$RUNNER_TEMP/remote-tests"
+          mkdir -p "$test_classes"
+          javac -d "$test_classes" \
+            app/src/main/java/pt/padel/marcador/WifiRemoteHttp.java \
+            app/src/main/java/pt/padel/marcador/RemotePairing.java \
+            tests/WifiRemoteHttpTest.java \
+            tests/RemotePairingTest.java
+          java -cp "$test_classes" pt.padel.marcador.WifiRemoteHttpTest
+          java -cp "$test_classes" pt.padel.marcador.RemotePairingTest
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        with:
+          gradle-version: '8.14.3'
+      - name: Install Android SDK packages
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"'
+      - name: Build debug and unsigned release APKs
+        run: gradle --no-daemon assembleDebug assembleRelease
